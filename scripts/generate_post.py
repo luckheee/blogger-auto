@@ -1,5 +1,6 @@
 """
-Claude API로 블로그 글 본문(HTML)과 제목을 생성한다.
+Claude API로 일반 생활정보 글 또는 유명인 사주 콘텐츠를 생성한다.
+명리 데이터가 검증되지 않은 경우 원국·일주·십성·12운성·오행을 추정하지 않는다.
 """
 import os
 import json
@@ -7,40 +8,58 @@ import re
 import anthropic
 
 
+def _client():
+    return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+
+
+def _parse_json(raw: str) -> dict:
+    raw = re.sub(r"^\x60\x60\x60(?:json)?", "", raw.strip())
+    raw = re.sub(r"\x60\x60\x60$", "", raw.strip())
+    return json.loads(raw)
+
+
 def generate_post(topic: str) -> dict:
-    """
-    topic: 키워드/소재 한 줄
-    반환: {"title": str, "html_body": str, "image_query": str}
-    """
-    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
-
     prompt = f"""당신은 한국어 생활정보 블로그 작가입니다. 아래 주제로 블로그 글을 작성하세요.
-
 주제: {topic}
-
 요구사항:
-- 제목은 검색 의도에 맞게 구체적으로 (예: "~하는 법", "~비교", "~총정리")
-- 본문은 HTML 형식으로 작성 (h2, h3, p, ul/li, strong 태그 사용)
-- 분량은 1200~1800자 내외
-- 서두에 결론 요약을 먼저 제시 (AI 검색 시대 SEO 권장사항)
-- 표절 없이 직접 서술하고, 확인되지 않은 통계·수치는 "일반적으로", "경우에 따라" 등으로 완화해서 표현
-- 글 끝에 "※ 본 글은 일반적인 정보 제공 목적이며, 구체적인 사안은 관련 기관·전문가에 확인하시기 바랍니다." 문구 추가
-- 영어 광고 키워드를 억지로 넣지 말 것
-
-다음 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
-{{"title": "제목", "html_body": "<h2>...</h2><p>...</p>...", "image_query": "이 글에 어울리는 이미지를 검색할 영어 키워드 2-3단어"}}"""
-
-    message = client.messages.create(
-        model="claude-sonnet-5",
+- 검색 의도에 맞는 구체적인 제목
+- 본문은 HTML(h2, h3, p, ul, li, strong) 형식, 1200~1800자
+- 핵심 요약을 서두에 제시
+- 확인되지 않은 통계나 수치를 만들지 말 것
+- 마지막에 일반 정보 제공 목적이라는 안내 추가
+JSON만 응답: {{"title":"제목","html_body":"HTML 본문","image_query":"영어 이미지 검색어"}}"""
+    msg = _client().messages.create(
+        model=os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5"),
         max_tokens=4096,
         messages=[{"role": "user", "content": prompt}],
     )
+    return _parse_json(msg.content[0].text)
 
-    raw = message.content[0].text.strip()
-    # 코드블록으로 감싸져 오는 경우 제거
-    raw = re.sub(r"^```(json)?", "", raw.strip())
-    raw = re.sub(r"```$", "", raw.strip())
-    data = json.loads(raw)
+
+def generate_celebrity_post(person: dict) -> dict:
+    prompt = f"""당신은 한국어 명리·인물 분석 블로그의 사실 검증 담당 편집자입니다.
+아래 인물 데이터만 근거로 글을 작성하세요.
+인물 데이터: {json.dumps(person, ensure_ascii=False)}
+엄격한 작성 원칙:
+- 출생 날짜의 양력/음력 기준이 unknown이면 사주 원국과 일주를 계산하거나 단정하지 마세요.
+- 출생 시간이 없으면 시주를 추정하지 마세요.
+- 확인되지 않은 십성, 12운성, 12신살, 오행 분포를 만들어내지 마세요.
+- 검증 가능한 출생정보의 한계와 명리 분석에 필요한 추가 정보를 독자에게 명확히 설명하세요.
+- 인물의 공개 활동과 생애는 사실과 해석을 구분하고, 건강·수명·재물운을 예언하지 마세요.
+- 1200~1800자 HTML 글로 작성하고 제목, 본문, 이미지 검색어, 라벨 배열을 JSON으로 반환하세요.
+- 라벨은 확인 가능한 명리 특성이 없으면 ["유명인사주", "명리학", "오행", "십성"]만 사용하세요.
+- 라벨은 # 기호 없이 작성하세요.
+JSON 형식: {{"title":"제목","html_body":"HTML 본문","image_query":"영어 이미지 검색어","labels":["유명인사주","명리학","오행","십성"]}}"""
+    msg = _client().messages.create(
+        model=os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5"),
+        max_tokens=4096,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    data = _parse_json(msg.content[0].text)
+    allowed = {"유명인사주", "명리학", "오행", "십성", "12운성", "12신살"}
+    data["labels"] = [x for x in data.get("labels", []) if x in allowed]
+    if not data["labels"]:
+        data["labels"] = ["유명인사주", "명리학", "오행", "십성"]
     return data
 
 
