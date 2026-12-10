@@ -20,6 +20,9 @@ on:
         required: false
         type: string
         default: "pomnyun"
+  push:
+    paths:
+      - ".github/trigger-blogger-now"
 
 jobs:
   post:
