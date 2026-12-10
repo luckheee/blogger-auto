@@ -1,0 +1,15 @@
+{
+  "pomnyun": {
+    "id": "pomnyun",
+    "name": "법륜스님",
+    "birth_date": "1953-04-11",
+    "birth_date_calendar": "unknown",
+    "birth_time": null,
+    "birth_place": "울산",
+    "birth_information_note": "출판사 인물 프로필에는 1953년 4월 11일 울산 출생으로 기재되어 있으나 양력/음력 기준 및 출생 시각은 확인되지 않음. 명식 계산 금지.",
+    "sources": [
+      "https://store.kyobobook.co.kr/person/detail/1000179101",
+      "https://pf.or.kr/info/pn_about"
+    ]
+  }
+}
