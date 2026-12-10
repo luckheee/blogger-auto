@@ -81,25 +81,53 @@ def build_html(body: str, image: dict | None) -> str:
 
 
 def create_blogger_post(access_token: str, title: str, content: str, labels: list[str] | None = None) -> dict:
+    """
+    Blogger에 먼저 초안으로 저장한 뒤, 예약 시간이 지정된 경우 publish API로 예약한다.
+    SCHEDULE_HOURS_FROM_NOW가 없으면 안전하게 초안 상태로 남긴다.
+    """
     blog_id = os.environ["BLOGGER_BLOG_ID"]
+    params = {"access_token": access_token, "isDraft": "true"}
     payload = {"kind": "blogger#post", "title": title, "content": content}
     if labels:
         payload["labels"] = labels
-    schedule_hours = os.environ.get("SCHEDULE_HOURS_FROM_NOW")
-    if schedule_hours:
-        publish_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=float(schedule_hours))
-        payload["published"] = publish_at.isoformat(timespec="seconds").replace("+00:00", "Z")
+
     resp = requests.post(
         BLOGGER_POST_URL.format(blog_id=blog_id),
-        params={"access_token": access_token, "isDraft": "false"},
+        params=params,
         json=payload,
         timeout=30,
     )
     if resp.status_code >= 300:
-        print("Blogger API 오류:", resp.status_code, resp.text, file=sys.stderr)
+        print("Blogger 초안 저장 오류:", resp.status_code, resp.text, file=sys.stderr)
         resp.raise_for_status()
-    return resp.json()
 
+    draft = resp.json()
+    post_id = draft.get("id")
+    if not post_id:
+        raise RuntimeError("Blogger가 초안 ID를 반환하지 않았습니다.")
+
+    schedule_hours = os.environ.get("SCHEDULE_HOURS_FROM_NOW")
+    if not schedule_hours:
+        print(f"초안 저장 완료 (post_id={post_id}). 예약 시간 미설정으로 초안 상태 유지.")
+        return draft
+
+    publish_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=float(schedule_hours))
+    publish_url = f"{BLOGGER_POST_URL.format(blog_id=blog_id)}{post_id}/publish"
+    scheduled = requests.post(
+        publish_url,
+        params={
+            "access_token": access_token,
+            "publishDate": publish_at.isoformat(timespec="seconds").replace("+00:00", "Z"),
+        },
+        timeout=30,
+    )
+    if scheduled.status_code >= 300:
+        print("Blogger 예약 설정 오류:", scheduled.status_code, scheduled.text, file=sys.stderr)
+        scheduled.raise_for_status()
+
+    result = scheduled.json()
+    print("예약 발행 설정 완료:", result.get("published", publish_at.isoformat()))
+    return result
 
 def main():
     mode = os.environ.get("POST_MODE", "general").strip().lower()
