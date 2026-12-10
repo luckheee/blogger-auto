@@ -5,7 +5,21 @@ on:
     # cron은 UTC 기준. 한국시간(KST=UTC+9) 오전 9시, 오후 3시에 실행
     - cron: "0 0 * * *"   # KST 09:00
     - cron: "0 6 * * *"   # KST 15:00
-  workflow_dispatch: {}   # 수동 실행 버튼 (테스트용)
+  workflow_dispatch:
+    inputs:
+      post_mode:
+        description: "발행 모드"
+        required: true
+        type: choice
+        options:
+          - general
+          - celebrity
+        default: celebrity
+      person_id:
+        description: "인물 ID (예: pomnyun)"
+        required: false
+        type: string
+        default: "pomnyun"
 
 jobs:
   post:
@@ -30,4 +44,6 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          POST_MODE: ${{ github.event.inputs.post_mode || 'general' }}
+          PERSON_ID: ${{ github.event.inputs.person_id || '' }}
         run: python scripts/post_to_blogger.py
