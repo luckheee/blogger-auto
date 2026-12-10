@@ -1,15 +1,29 @@
 """
-Claude API로 일반 생활정보 글 또는 유명인 사주 콘텐츠를 생성한다.
+Gemini API(무료 등급)로 일반 생활정보 글 또는 유명인 사주 콘텐츠를 생성한다.
 명리 데이터가 검증되지 않은 경우 원국·일주·십성·12운성·오행을 추정하지 않는다.
 """
 import os
 import json
 import re
-import anthropic
+import requests
+
+GEMINI_URL = (
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+)
 
 
-def _client():
-    return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+def _call_gemini(prompt: str) -> str:
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    api_key = os.environ["GEMINI_API_KEY"]
+    resp = requests.post(
+        GEMINI_URL.format(model=model),
+        params={"key": api_key},
+        json={"contents": [{"parts": [{"text": prompt}]}]},
+        timeout=60,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    return data["candidates"][0]["content"]["parts"][0]["text"]
 
 
 def _parse_json(raw: str) -> dict:
@@ -27,13 +41,9 @@ def generate_post(topic: str) -> dict:
 - 핵심 요약을 서두에 제시
 - 확인되지 않은 통계나 수치를 만들지 말 것
 - 마지막에 일반 정보 제공 목적이라는 안내 추가
-JSON만 응답: {{"title":"제목","html_body":"HTML 본문","image_query":"영어 이미지 검색어"}}"""
-    msg = _client().messages.create(
-        model=os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5"),
-        max_tokens=4096,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    return _parse_json(msg.content[0].text)
+다른 설명 없이 JSON만 응답: {{"title":"제목","html_body":"HTML 본문","image_query":"영어 이미지 검색어"}}"""
+    raw = _call_gemini(prompt)
+    return _parse_json(raw)
 
 
 def generate_celebrity_post(person: dict) -> dict:
@@ -49,13 +59,9 @@ def generate_celebrity_post(person: dict) -> dict:
 - 1200~1800자 HTML 글로 작성하고 제목, 본문, 이미지 검색어, 라벨 배열을 JSON으로 반환하세요.
 - 라벨은 확인 가능한 명리 특성이 없으면 ["유명인사주", "명리학", "오행", "십성"]만 사용하세요.
 - 라벨은 # 기호 없이 작성하세요.
-JSON 형식: {{"title":"제목","html_body":"HTML 본문","image_query":"영어 이미지 검색어","labels":["유명인사주","명리학","오행","십성"]}}"""
-    msg = _client().messages.create(
-        model=os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5"),
-        max_tokens=4096,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    data = _parse_json(msg.content[0].text)
+다른 설명 없이 JSON 형식만 응답: {{"title":"제목","html_body":"HTML 본문","image_query":"영어 이미지 검색어","labels":["유명인사주","명리학","오행","십성"]}}"""
+    raw = _call_gemini(prompt)
+    data = _parse_json(raw)
     allowed = {"유명인사주", "명리학", "오행", "십성", "12운성", "12신살"}
     data["labels"] = [x for x in data.get("labels", []) if x in allowed]
     if not data["labels"]:
