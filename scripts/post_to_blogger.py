@@ -344,12 +344,12 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
     print("예약 발행 설정 완료:", result.get("published", publish_at.isoformat()))
     return result
 
-def publish_times_until_sunday() -> list[datetime.datetime]:
-    """현재 시점부터 이번 주 일요일 19시까지 남은 발행 시간을 계산한다."""
+def publish_times_until_next_sunday() -> list[datetime.datetime]:
+    """현재 시점부터 다음 주 일요일 19시까지 남은 발행 시간을 계산한다."""
     from zoneinfo import ZoneInfo
     kst = ZoneInfo("Asia/Seoul")
     now = datetime.datetime.now(kst)
-    last_day = now.date() + datetime.timedelta(days=6 - now.weekday())
+    last_day = now.date() + datetime.timedelta(days=13 - now.weekday())
     slots = []
     day = now.date()
     while day <= last_day:
@@ -478,11 +478,11 @@ def main():
         repair_existing_post_labels(access_token)
         return
     batch_mode = os.environ.get("POST_BATCH_MODE", "").lower()
-    if batch_mode in ("six", "until_sunday", "weekly"):
+    if batch_mode in ("six", "until_next_sunday", "weekly"):
         if batch_mode == "six":
             slots = next_six_publish_times()
-        elif batch_mode == "until_sunday":
-            slots = publish_times_until_sunday()
+        elif batch_mode == "until_next_sunday":
+            slots = publish_times_until_next_sunday()
         else:
             slots = next_week_publish_times()
         previous_id = None
