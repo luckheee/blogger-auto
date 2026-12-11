@@ -60,6 +60,7 @@ STEM_ELEMENT = {
     "戊": "토", "己": "토", "庚": "금", "辛": "금",
     "壬": "수", "癸": "수",
 }
+STEM_KOREAN = {"甲": "갑목", "乙": "을목", "丙": "병화", "丁": "정화", "戊": "무토", "己": "기토", "庚": "경금", "辛": "신금", "壬": "임수", "癸": "계수"}
 STEM_POLARITY = {
     "甲": "양", "丙": "양", "戊": "양", "庚": "양", "壬": "양",
     "乙": "음", "丁": "음", "己": "음", "辛": "음", "癸": "음",
@@ -127,7 +128,7 @@ def build_astrology_labels(person: dict) -> list[str]:
         labels.append(category_label)
     if person.get("name"):
         labels.append(person["name"])
-    labels.extend([day_stem + day_branch + "일주", STEM_ELEMENT[day_stem] + "일간", STEM_ELEMENT[day_stem] + "오행"])
+    labels.extend([day_stem + day_branch + "일주", STEM_KOREAN[day_stem] + "일간", STEM_ELEMENT[day_stem] + "오행"])
     ten_gods = set()
     for stem, branch in parsed:
         ten_gods.add(ten_god(day_stem, stem))
