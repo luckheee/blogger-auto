@@ -42,7 +42,7 @@ def choose_random_person() -> dict:
         people = json.load(f)
     categories = {
         category: [p for p in people.values() if p.get("category") == category and p.get("chart")]
-        for category in ("politician", "athlete", "entertainer")
+        for category in ("politician", "athlete", "entertainer", "businessperson")
     }
     categories = {key: values for key, values in categories.items() if values}
     if not categories:
@@ -129,7 +129,7 @@ def build_astrology_labels(person: dict) -> list[str]:
     chart = person.get("chart") or {}
     pillars = [chart.get(k) for k in ("year", "month", "day")]
     category_label = {
-        "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인"
+        "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인", "businessperson": "기업인"
     }.get(person.get("category"))
     labels = []
     if category_label:
