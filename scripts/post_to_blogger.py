@@ -51,7 +51,7 @@ def person_name_aliases(person: dict) -> list[str]:
 
 
 def find_already_used_person_ids(access_token: str, people: dict) -> set[str]:
-    """Blogger의 발행·예약·초안 전체를 조회해 이미 등장한 인물을 제외한다."""
+    """Blogger 글 제목 또는 내부 인물 ID 메타데이터로 이미 사용된 인물을 확인한다."""
     blog_id = os.environ["BLOGGER_BLOG_ID"]
     url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
     params = {"access_token": access_token, "maxResults": 500, "status": ["LIVE", "SCHEDULED", "DRAFT"]}
@@ -65,20 +65,23 @@ def find_already_used_person_ids(access_token: str, people: dict) -> set[str]:
         response.raise_for_status()
         data = response.json()
         for post in data.get("items", []):
-            text_blob = (post.get("title", "") + "\n" + post.get("content", "")).casefold()
+            title = post.get("title", "").casefold()
+            content = post.get("content", "")
+            for person_id in people:
+                if f"blogger-auto-person-id:{person_id}".casefold() in content.casefold():
+                    used.add(person_id)
             for person_id, person in people.items():
-                if any(alias.casefold() in text_blob for alias in person_name_aliases(person)):
+                if any(alias.casefold() in title for alias in person_name_aliases(person)):
                     used.add(person_id)
         page_token = data.get("nextPageToken")
         if not page_token:
             break
-    print(f"기존 발행·예약·초안에서 확인된 인물: {len(used)}명")
+    print(f"기존 발행·예약·초안 제목/메타데이터에서 확인된 인물: {len(used)}명")
     return used
 
 
 def remove_duplicate_scheduled_people(access_token: str, people: dict) -> int:
-    """예약 글 중 같은 인물 또는 같은 발행 시각이 겹치면 가장 먼저 등록된 글만 남긴다."""
-    from zoneinfo import ZoneInfo
+    """예약 중복을 점검만 한다. 기존 예약 글은 자동 삭제하지 않는다."""
     blog_id = os.environ["BLOGGER_BLOG_ID"]
     base_url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
     params = {"access_token": access_token, "maxResults": 500, "status": ["SCHEDULED"]}
@@ -96,43 +99,42 @@ def remove_duplicate_scheduled_people(access_token: str, people: dict) -> int:
         if not page_token:
             break
 
-    kst = ZoneInfo("Asia/Seoul")
-    matched_posts = []
+    seen_people = {}
+    seen_slots = {}
+    warnings = 0
+    from zoneinfo import ZoneInfo
     for post in posts:
-        blob = (post.get("title", "") + "\\n" + post.get("content", "")).casefold()
-        matched_id = None
-        for person_id, person in people.items():
-            if any(alias.casefold() in blob for alias in person_name_aliases(person)):
-                matched_id = person_id
-                break
+        title = post.get("title", "").casefold()
+        content = post.get("content", "")
+        matched_ids = [
+            person_id for person_id, person in people.items()
+            if f"blogger-auto-person-id:{person_id}".casefold() in content.casefold()
+            or any(alias.casefold() in title for alias in person_name_aliases(person))
+        ]
         published = post.get("published")
         try:
-            scheduled_at = datetime.datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(kst)
+            scheduled_at = datetime.datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(ZoneInfo("Asia/Seoul"))
             slot_key = scheduled_at.strftime("%Y-%m-%d %H:%M")
         except (AttributeError, ValueError):
             slot_key = None
-        if matched_id:
-            matched_posts.append((post, matched_id, slot_key))
-
-    matched_posts.sort(key=lambda item: (item[2] or "9999-99-99 99:99", item[0].get("id", "")))
-    seen_people = set()
-    seen_slots = set()
-    deleted = 0
-    for post, person_id, slot_key in matched_posts:
-        duplicate_person = person_id in seen_people
-        duplicate_slot = bool(slot_key and slot_key in seen_slots)
-        if duplicate_person or duplicate_slot:
-            delete_url = f"{base_url}/{post['id']}"
-            response = requests.delete(delete_url, params={"access_token": access_token}, timeout=30)
-            response.raise_for_status()
-            deleted += 1
-            print(f"중복 예약 삭제: {post.get('title')} / 인물중복={duplicate_person} / 시간중복={duplicate_slot}")
-            continue
-        seen_people.add(person_id)
+        if len(matched_ids) == 1:
+            person_id = matched_ids[0]
+            if person_id in seen_people:
+                warnings += 1
+                print(f"중복 인물 예약 감지(삭제하지 않음): {person_id} / {post.get('title')}")
+            else:
+                seen_people[person_id] = post.get("id")
+        elif len(matched_ids) > 1:
+            warnings += 1
+            print(f"인물 식별이 모호한 예약(삭제하지 않음): {post.get('title')}")
         if slot_key:
-            seen_slots.add(slot_key)
-    print(f"기존 예약 중복 정리: 확인 {len(matched_posts)}건 / 삭제 {deleted}건")
-    return deleted
+            if slot_key in seen_slots:
+                warnings += 1
+                print(f"예약 시각 중복 감지(삭제하지 않음): {slot_key} / {post.get('title')}")
+            else:
+                seen_slots[slot_key] = post.get("id")
+    print(f"기존 예약 점검: {len(posts)}건 / 중복·모호성 경고 {warnings}건 / 자동 삭제 0건")
+    return 0
 
 
 def find_reserved_publish_times(access_token: str) -> set[str]:
@@ -527,7 +529,7 @@ def create_celebrity_post_for_schedule(access_token: str, person: dict, publish_
     generated_text = (post.get("title", "") + "\\n" + post.get("html_body", "")).casefold()
     if not any(alias.casefold() in generated_text for alias in person_name_aliases(person)):
         raise ValueError(f"생성된 글에서 대상 인물 '{person['name']}'을 확인할 수 없어 발행을 중단합니다.")
-    html = build_html(post["html_body"], None, person)
+    html = f"<!-- blogger-auto-person-id:{person['id']} -->" + build_html(post["html_body"], None, person)
     labels = build_astrology_labels(person)
     result = create_blogger_post(access_token, post["title"], html, labels, publish_at=publish_at)
     print("예약 등록 완료:", result.get("url", result))
