@@ -18,8 +18,11 @@ def _call_gemini(prompt: str) -> str:
     resp = requests.post(
         GEMINI_URL.format(model=model),
         params={"key": api_key},
-        json={"contents": [{"parts": [{"text": prompt}]}]},
-        timeout=60,
+        json={
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json"},
+        },
+        timeout=90,
     )
     resp.raise_for_status()
     data = resp.json()
@@ -146,8 +149,24 @@ def generate_celebrity_post(person: dict) -> dict:
 - labels에는 '유명인사주','명리학'과 분야별 라벨 중 적절한 것을 포함.
 다른 설명 없이 JSON만 응답:
 {{"title":"제목","html_body":"HTML 본문","image_query":"English image query","labels":["유명인사주","명리학"]}}"""
-    raw = _call_gemini(prompt)
-    data = _parse_json(raw)
+    data = None
+    parse_error = None
+    for attempt in range(2):
+        retry_instruction = (
+            "\\n\\n중요: 반드시 유효한 JSON 객체 하나만 출력하세요. "
+            "모든 문자열 내부의 큰따옴표와 줄바꿈은 JSON 규칙에 맞게 이스케이프하세요. "
+            "마크다운 코드펜스나 JSON 앞뒤 설명은 절대 넣지 마세요."
+            if attempt else ""
+        )
+        raw = _call_gemini(prompt + retry_instruction)
+        try:
+            data = _parse_json(raw)
+            break
+        except json.JSONDecodeError as exc:
+            parse_error = exc
+            print(f"Gemini JSON 파싱 실패, 재생성 시도 {attempt + 1}/2: {exc}", file=sys.stderr)
+    if data is None:
+        raise ValueError(f"Gemini가 두 차례 유효한 JSON을 반환하지 않았습니다: {parse_error}")
     if not data.get("title") or not data.get("html_body"):
         raise ValueError("Gemini가 제목 또는 본문을 생성하지 못했습니다.")
     if "현재 활동과 사주 원국 비교" not in data["html_body"]:
