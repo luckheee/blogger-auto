@@ -1,10 +1,9 @@
-name: Blogger 자동 포스팅 (하루 2회)
+name: Blogger 유명인 사주 자동 포스팅 (매일 1회)
 
 on:
   schedule:
-    # cron은 UTC 기준. 한국시간(KST=UTC+9) 오전 9시, 오후 3시에 실행
-    - cron: "0 0 * * *"   # KST 09:00
-    - cron: "0 6 * * *"   # KST 15:00
+    # cron은 UTC 기준. 매일 00:00 UTC = 한국시간 09:00
+    - cron: "0 0 * * *"
   workflow_dispatch:
     inputs:
       post_mode:
@@ -19,7 +18,7 @@ on:
         description: "인물 ID (예: pomnyun)"
         required: false
         type: string
-        default: "pomnyun"
+        default: ""
   push:
     paths:
       - ".github/trigger-blogger-now"
@@ -49,6 +48,5 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           POST_MODE: ${{ github.event.inputs.post_mode || 'celebrity' }}
           PERSON_ID: ${{ github.event.inputs.person_id || 'pomnyun' }}
-          SCHEDULE_HOURS_FROM_NOW: "0.1"
-          DELETE_POST_URL: "https://illuminatedway.blogspot.com/2026/12/blog-post_10.html"
+          PUBLISH_IMMEDIATELY: "true"
         run: python scripts/post_to_blogger.py
