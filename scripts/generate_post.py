@@ -46,6 +46,43 @@ def generate_post(topic: str) -> dict:
     return _parse_json(raw)
 
 
+
+BRANCH_RELATIONS = {
+    "육합": [("子","丑"),("寅","亥"),("卯","戌"),("辰","酉"),("巳","申"),("午","未")],
+    "충": [("子","午"),("丑","未"),("寅","申"),("卯","酉"),("辰","戌"),("巳","亥")],
+    "파": [("子","酉"),("丑","辰"),("寅","亥"),("卯","午"),("巳","申"),("未","戌")],
+    "해": [("子","未"),("丑","午"),("寅","巳"),("卯","辰"),("申","亥"),("酉","戌")],
+}
+BRANCH_TRINES = [("삼합",("申","子","辰")),("삼합",("亥","卯","未")),("삼합",("寅","午","戌")),("삼합",("巳","酉","丑"))]
+BRANCH_SEASONS = [("방합",("亥","子","丑")),("방합",("寅","卯","辰")),("방합",("巳","午","未")),("방합",("申","酉","戌"))]
+BRANCH_PUNISHMENTS = [("삼형",("寅","巳","申")),("삼형",("丑","戌","未"))]
+
+def analyze_branch_relations(pillars: dict) -> str:
+    positions = [("년지", pillar_chars(pillars["year"])[1]), ("월지", pillar_chars(pillars["month"])[1]), ("일지", pillar_chars(pillars["day"])[1])]
+    found = []
+    for i in range(len(positions)):
+        for j in range(i + 1, len(positions)):
+            pa, a = positions[i]
+            pb, b = positions[j]
+            pair = {a, b}
+            for relation, pairs in BRANCH_RELATIONS.items():
+                if any(pair == set(candidate) for candidate in pairs):
+                    found.append(f"{pa} {a}–{pb} {b}: {relation}")
+            if a == b and a in ("辰", "午", "酉", "亥"):
+                found.append(f"{pa}·{pb} {a}{b}: 자형")
+            if pair == {"子", "卯"}:
+                found.append(f"{pa} {a}–{pb} {b}: 형(子卯刑)")
+            for relation, pairs in [("형", [("寅","巳"),("巳","申"),("寅","申"),("丑","戌"),("戌","未"),("丑","未")])]:
+                if any(pair == set(candidate) for candidate in pairs):
+                    found.append(f"{pa} {a}–{pb} {b}: {relation}")
+    branches = {branch for _, branch in positions}
+    for relation, combos in BRANCH_TRINES + BRANCH_SEASONS + BRANCH_PUNISHMENTS:
+        for combo in combos:
+            if set(combo).issubset(branches):
+                found.append(f"{relation}: {'·'.join(combo)} 세 글자 완성")
+    found = list(dict.fromkeys(found))
+    return "\\n".join(found) if found else "세 지지 사이에서 확인되는 대표적인 형·충·파·해·합 관계 없음"
+
 def generate_celebrity_post(person: dict) -> dict:
     chart = person.get("chart")
     if not chart or not all(chart.get(k) for k in ("year", "month", "day")):
@@ -56,6 +93,7 @@ def generate_celebrity_post(person: dict) -> dict:
     role_sources = person.get("current_role_sources", [])
     chart_source = chart.get("source", "")
     sources = person.get("sources", [])
+    branch_relations = analyze_branch_relations(chart)
     prompt = f"""당신은 한국어 유명인 명리 분석 블로그의 사실 검증 담당 편집자입니다.
 아래에 제공된 인물 정보와 이미 검증된 명식만 사용해 글을 작성하세요.
 
@@ -81,7 +119,7 @@ def generate_celebrity_post(person: dict) -> dict:
 3. 오행 분석: 제공된 세 기둥의 천간·지지와 지장간을 구분. 원국의 여섯 글자만 단순 집계해 최종 오행 강약·용신을 단정하지 말 것.
 4. 십성 분석: 일간을 기준으로 각 천간과 지장간의 십성을 계산해 설명. 자신 없거나 계산 근거가 없는 항목은 만들어내지 말 것.
 5. 12운성 분석: 일간 기준으로 년지·월지·일지의 12운성을 설명. 확신할 수 없으면 생략하고 근거 부족을 명시.
-6. 형·충·파·해·합: 세 지지에서 성립하는 관계만 설명하고, 성립하지 않는 관계를 억지로 만들지 말 것.
+6. 형·충·파·해·합: 위에 제공된 계산 결과를 표로 정리해 본문에 반드시 표시. 년지·월지·일지 중 어떤 지지 사이의 관계인지 쓰고, 육합·삼합·방합을 구분. 계산 결과가 없음이면 관계 없음이라고 명시. 제공 결과에 없는 관계를 새로 만들어내지 말 것.
 7. 현재 활동과 사주 원국 비교: 먼저 현재 직업·역할의 객관적 사실을 정리한 뒤, 원국의 확인된 구성과 전통 명리학 상징을 비교. 실제 직업적 성공의 원인이 사주라고 주장하거나 인물의 성격·능력·건강·정치적 성향을 사주로 판정하지 말 것. 유사점은 해석적 관찰로만 표현.
 8. 종합 해석: 확인된 원국에 한정해 균형 있게 설명.
 9. 자료 및 참고: 아래 링크를 본문 하단에 표시.
