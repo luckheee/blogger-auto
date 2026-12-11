@@ -91,5 +91,59 @@
       "https://cine21.com/db/person/info/?person_id=71827",
       "https://mitjulsaju.com/manse/1993/05/16"
     ]
+  },
+  "jung_jooyoung": {
+    "id": "jung_jooyoung",
+    "category": "businessperson",
+    "name": "정주영",
+    "birth_date": "1915-11-25",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "강원도 통천군(현 북한)",
+    "birth_information_note": "한국민족문화대백과사전과 한국경제인협회 기업인 박물관에 1915년 11월 25일 출생으로 기록. 출생 시각 미상.",
+    "current_role": "현대그룹 창업자·초대 회장(작고)",
+    "current_role_checked_at": "2026-12-11",
+    "current_role_sources": [
+      "https://encykorea.aks.ac.kr/Article/E0073414",
+      "https://www.fki-emuseum.or.kr/main/businessman/JungJooyoung.do"
+    ],
+    "chart": {
+      "year": "을묘(乙卯)",
+      "month": "정해(丁亥)",
+      "day": "경신(庚申)",
+      "source": "https://wikidocs.net/249619"
+    },
+    "sources": [
+      "https://encykorea.aks.ac.kr/Article/E0073414",
+      "https://www.fki-emuseum.or.kr/main/businessman/JungJooyoung.do",
+      "https://wikidocs.net/249619"
+    ]
+  },
+  "lee_kun_hee": {
+    "id": "lee_kun_hee",
+    "category": "businessperson",
+    "name": "이건희",
+    "birth_date": "1942-01-09",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "대구",
+    "birth_information_note": "연합뉴스 보도에 1942년 1월 9일 대구 출생으로 기록. 해당 날짜는 입춘 이전이므로 사주 년주는 전년도 간지를 적용. 출생 시각 미상.",
+    "current_role": "삼성그룹 제2대 회장(작고)",
+    "current_role_checked_at": "2026-12-11",
+    "current_role_sources": [
+      "https://www.yna.co.kr/view/AKR20201025017800003",
+      "https://www.bbc.com/korean/news-54679953"
+    ],
+    "chart": {
+      "year": "신사(辛巳)",
+      "month": "신축(辛丑)",
+      "day": "임술(壬戌)",
+      "source": "https://mingmap.app/ko/celebrities/lee-kun-hee"
+    },
+    "sources": [
+      "https://www.yna.co.kr/view/AKR20201025017800003",
+      "https://www.bbc.com/korean/news-54679953",
+      "https://mingmap.app/ko/celebrities/lee-kun-hee"
+    ]
   }
 }
