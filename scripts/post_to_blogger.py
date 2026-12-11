@@ -367,6 +367,7 @@ def resolve_person_photo(person: dict) -> dict | None:
     headers = {"User-Agent": "BloggerSajuPublisher/1.0 (public-figure image lookup)"}
     for language in ("ko", "en"):
         endpoint = f"https://{language}.wikipedia.org/w/api.php"
+        rate_limited = False
         for title in person_name_aliases(person):
             for attempt in range(3):
                 try:
@@ -392,6 +393,9 @@ def resolve_person_photo(person: dict) -> dict | None:
                             wait_seconds = 5 * (attempt + 1)
                         wait_seconds = min(max(wait_seconds, 3), 15)
                         print(f"Wikipedia 429 제한: {person.get('name')} / {language} / {wait_seconds}초 대기")
+                        if attempt == 2:
+                            rate_limited = True
+                            break
                         time.sleep(wait_seconds)
                         continue
                     response.raise_for_status()
@@ -409,6 +413,11 @@ def resolve_person_photo(person: dict) -> dict | None:
                 except (requests.RequestException, ValueError) as exc:
                     print(f"사진 검색 실패(계속 진행): {person.get('name')} / {language} / {exc}", file=sys.stderr)
                     break
+            if rate_limited:
+                break
+        if rate_limited:
+            # 한 언어에서 API 제한이 걸리면 다른 언어도 같은 제한을 받을 수 있어 즉시 중단한다.
+            break
 
     PHOTO_CACHE[cache_key] = None
     print(f"위키백과 대표 사진 없음: {person.get('name')}")
