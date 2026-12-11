@@ -92,7 +92,16 @@ def fetch_image(query: str) -> dict | None:
 #       raise NotImplementedError
 #
 # ============================================================================
-def build_html(body: str, image: dict | None) -> str:
+def build_html(body: str, image: dict | None, person: dict | None = None) -> str:
+    # 유명인 글은 people.json에 지정된 이미지 URL을 그대로 사용한다.
+    if person and person.get("photo_url"):
+        return (
+            f'<figure><img src="{person["photo_url"]}" alt="{person["name"]} 프로필 사진" '
+            f'style="max-width:100%;height:auto;" />'
+            f'<figcaption style="font-size:12px;color:#777;">사진 출처: '
+            f'<a href="{person.get("photo_source", "")}" target="_blank" rel="noopener">공식 홈페이지</a>'
+            f'</figcaption></figure>' + body
+        )
     if not image:
         return body
     img_html = (
@@ -169,8 +178,8 @@ def main():
     else:
         raise ValueError("POST_MODE는 general 또는 celebrity여야 합니다.")
 
-    image = fetch_image(post.get("image_query", post["title"]))
-    html = build_html(post["html_body"], image)
+    image = fetch_image(post.get("image_query", post["title"])) if not person else None
+    html = build_html(post["html_body"], image, person)
     access_token = get_access_token()
     result = create_blogger_post(access_token, post["title"], html, labels)
     print("발행 완료:", result.get("url", result))
