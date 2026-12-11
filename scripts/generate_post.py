@@ -104,6 +104,12 @@ def generate_celebrity_post(person: dict) -> dict:
     data = _parse_json(raw)
     if not data.get("title") or not data.get("html_body"):
         raise ValueError("Gemini가 제목 또는 본문을 생성하지 못했습니다.")
+    if "현재 활동과 사주 원국 비교" not in data["html_body"]:
+        raise ValueError("필수 섹션 '현재 활동과 사주 원국 비교'가 누락되어 발행을 중단합니다.")
+    source_items = []
+    for url in dict.fromkeys(sources + role_sources + ([chart_source] if chart_source else [])):
+        source_items.append(f'<li><a href="{url}" target="_blank" rel="noopener">{url}</a></li>')
+    data["html_body"] += "<h2>자료 및 참고</h2><ul>" + "".join(source_items) + "</ul>"
     allowed = {"유명인사주", "명리학", "오행", "십성", "12운성", "12신살", "정치인", "운동선수", "연예인"}
     category_label = {"politician": "정치인", "athlete": "운동선수", "entertainer": "연예인"}.get(person.get("category"))
     labels = [x for x in data.get("labels", []) if x in allowed]
