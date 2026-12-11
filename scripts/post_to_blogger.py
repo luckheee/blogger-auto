@@ -7,6 +7,7 @@ import sys
 import json
 import datetime
 import random
+import time
 import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -299,6 +300,23 @@ def delete_existing_post_by_url(access_token: str, target_url: str) -> None:
             return
     print(f"삭제 대상 글을 찾지 못함(새 글 발행은 계속): {target_url}")
 
+def blogger_post_with_retry(url: str, *, params: dict, json_payload: dict | None = None) -> requests.Response:
+    """Blogger의 명시적 rateLimitExceeded(429)에 한해 대기 후 재시도한다."""
+    delays = (20, 40, 80, 120)
+    for attempt in range(len(delays) + 1):
+        response = requests.post(url, params=params, json=json_payload, timeout=45)
+        if response.status_code != 429 or attempt == len(delays):
+            return response
+        retry_after = response.headers.get("Retry-After")
+        try:
+            wait_seconds = max(float(retry_after), delays[attempt]) if retry_after else delays[attempt]
+        except (TypeError, ValueError):
+            wait_seconds = delays[attempt]
+        print(f"Blogger 요청 한도(429). {wait_seconds:.0f}초 대기 후 재시도 ({attempt + 1}/{len(delays)})")
+        time.sleep(wait_seconds)
+    raise RuntimeError("Blogger 요청 재시도 루프가 비정상 종료되었습니다.")
+
+
 def create_blogger_post(access_token: str, title: str, content: str, labels: list[str] | None = None, publish_at: datetime.datetime | None = None) -> dict:
     """
     Blogger에 먼저 초안으로 저장한 뒤, 예약 시간이 지정된 경우 publish API로 예약한다.
@@ -310,11 +328,10 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
     if labels:
         payload["labels"] = labels
 
-    resp = requests.post(
+    resp = blogger_post_with_retry(
         BLOGGER_POST_URL.format(blog_id=blog_id),
         params=params,
-        json=payload,
-        timeout=30,
+        json_payload=payload,
     )
     if resp.status_code == 400 and payload.get("labels"):
         # Blogger API는 블로그에 아직 등록되지 않은 새 라벨이 포함되면
@@ -326,11 +343,10 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
             file=sys.stderr,
         )
         payload.pop("labels", None)
-        resp = requests.post(
+        resp = blogger_post_with_retry(
             BLOGGER_POST_URL.format(blog_id=blog_id),
             params=params,
-            json=payload,
-            timeout=30,
+            json_payload=payload,
         )
         if resp.status_code < 300:
             print("주의: 글은 저장했지만 Blogger가 새 라벨을 거부해 이번 글의 라벨은 비워 두었습니다.")
@@ -418,6 +434,9 @@ def next_week_publish_times() -> list[datetime.datetime]:
 def create_celebrity_post_for_schedule(access_token: str, person: dict, publish_at: datetime.datetime) -> None:
     print(f"예약 글 생성: {person['name']} / {publish_at.isoformat()}")
     post = generate_celebrity_post(person)
+    generated_text = (post.get("title", "") + "\\n" + post.get("html_body", "")).casefold()
+    if not any(alias.casefold() in generated_text for alias in person_name_aliases(person)):
+        raise ValueError(f"생성된 글에서 대상 인물 '{person['name']}'을 확인할 수 없어 발행을 중단합니다.")
     html = build_html(post["html_body"], None, person)
     labels = build_astrology_labels(person)
     result = create_blogger_post(access_token, post["title"], html, labels, publish_at=publish_at)
@@ -526,10 +545,23 @@ def main():
         all_people = load_all_people()
         used_ids = find_already_used_person_ids(access_token, all_people)
         # 이번 예약 실행에서 이미 선택한 인물도 즉시 제외한다.
-        for publish_at in slots:
+        eligible_count = sum(
+            1 for p in all_people.values()
+            if p.get("category") in ("politician", "athlete", "entertainer", "businessperson")
+            and p.get("chart") and all(p["chart"].get(k) for k in ("year", "month", "day"))
+            and p.get("id") not in used_ids
+        )
+        if eligible_count < len(slots):
+            raise ValueError(
+                f"중복 없이 예약할 수 있는 인물이 {eligible_count}명뿐입니다. "
+                f"필요 인원 {len(slots)}명. 기존 글은 건드리지 않고 예약을 시작하지 않습니다."
+            )
+        for index, publish_at in enumerate(slots):
             person = choose_random_person(used_ids)
             create_celebrity_post_for_schedule(access_token, person, publish_at)
             used_ids.add(person.get("id"))
+            if index < len(slots) - 1:
+                time.sleep(20)
         print(f"예약 준비 완료: {len(slots)}편 / 모드={batch_mode}")
         return
 
