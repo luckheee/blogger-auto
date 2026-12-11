@@ -57,6 +57,13 @@ BRANCH_TRINES = [("삼합",("申","子","辰")),("삼합",("亥","卯","未")),(
 BRANCH_SEASONS = [("방합",("亥","子","丑")),("방합",("寅","卯","辰")),("방합",("巳","午","未")),("방합",("申","酉","戌"))]
 BRANCH_PUNISHMENTS = [("삼형",("寅","巳","申")),("삼형",("丑","戌","未"))]
 
+def pillar_chars(value: str) -> tuple[str, str]:
+    match = re.search(r"([甲乙丙丁戊己庚辛壬癸])([子丑寅卯辰巳午未申酉戌亥])", value)
+    if not match:
+        raise ValueError(f"명식 기둥을 해석할 수 없습니다: {value}")
+    return match.group(1), match.group(2)
+
+
 def analyze_branch_relations(pillars: dict) -> str:
     positions = [("년지", pillar_chars(pillars["year"])[1]), ("월지", pillar_chars(pillars["month"])[1]), ("일지", pillar_chars(pillars["day"])[1])]
     found = []
