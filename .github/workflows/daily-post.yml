@@ -1,9 +1,9 @@
-name: Blogger 3일치 사주 글 예약 준비 (6편)
+name: Blogger 사주 글 주간 예약 발행
 
 on:
   schedule:
-    # 3일마다 6편(오전 9시·오후 7시)을 미리 예약
-    - cron: "0 0 1,4,7,10,13,16,19,22,25,28,31 * *"
+    # 매주 금요일 09:00 한국시간(UTC 00:00)에 다음 주 14편 예약
+    - cron: "0 0 * * 5"
   workflow_dispatch:
     inputs:
       post_mode:
@@ -48,5 +48,5 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           POST_MODE: ${{ github.event.inputs.post_mode || 'celebrity' }}
           PERSON_ID: ${{ github.event.inputs.person_id || '' }}
-          POST_BATCH_MODE: "six"
+          POST_BATCH_MODE: "until_sunday"
         run: python scripts/post_to_blogger.py
