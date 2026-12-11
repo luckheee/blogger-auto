@@ -287,6 +287,24 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
         json=payload,
         timeout=30,
     )
+    if resp.status_code == 400 and payload.get("labels"):
+        # Blogger API는 블로그에 아직 등록되지 않은 새 라벨이 포함되면
+        # INVALID_ARGUMENT(400)로 posts.insert를 거부하는 사례가 있다.
+        # 글 자체가 누락되지 않도록 라벨 없이 초안을 다시 저장한다.
+        print(
+            "Blogger 라벨 포함 저장이 거부되어 라벨을 제외하고 재시도합니다:",
+            resp.text,
+            file=sys.stderr,
+        )
+        payload.pop("labels", None)
+        resp = requests.post(
+            BLOGGER_POST_URL.format(blog_id=blog_id),
+            params=params,
+            json=payload,
+            timeout=30,
+        )
+        if resp.status_code < 300:
+            print("주의: 글은 저장했지만 Blogger가 새 라벨을 거부해 이번 글의 라벨은 비워 두었습니다.")
     if resp.status_code >= 300:
         print("Blogger 초안 저장 오류:", resp.status_code, resp.text, file=sys.stderr)
         resp.raise_for_status()
