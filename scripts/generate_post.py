@@ -81,7 +81,7 @@ def analyze_branch_relations(pillars: dict) -> str:
             if set(combo).issubset(branches):
                 found.append(f"{relation}: {'·'.join(combo)} 세 글자 완성")
     found = list(dict.fromkeys(found))
-    return "\\n".join(found) if found else "세 지지 사이에서 확인되는 대표적인 형·충·파·해·합 관계 없음"
+    return "\n".join(found) if found else "세 지지 사이에서 확인되는 대표적인 형·충·파·해·합 관계 없음"
 
 def generate_celebrity_post(person: dict) -> dict:
     chart = person.get("chart")
