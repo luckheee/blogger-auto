@@ -779,5 +779,278 @@
       "https://cine21.com/db/person/info/?person_id=24464",
       "https://saju.teamcat.app/celebrities/김아중"
     ]
+  },
+  "jung_woo_sung": {
+    "id": "jung_woo_sung",
+    "category": "entertainer",
+    "name": "정우성",
+    "birth_date": "1973-03-20",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1973년 3월 20일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "계축(癸丑)",
+      "month": "을묘(乙卯)",
+      "day": "을묘(乙卯)",
+      "source": "https://saju.teamcat.app/celebrities/정우성"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=1533",
+      "https://saju.teamcat.app/celebrities/정우성"
+    ]
+  },
+  "hong_myung_bo": {
+    "id": "hong_myung_bo",
+    "category": "athlete",
+    "name": "홍명보",
+    "birth_date": "1969-02-12",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "Wikidata 공개 인물 자료에 1969년 2월 12일로 기재. 출생 시각 미상.",
+    "current_role": "축구 지도자",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "기유(己酉)",
+      "month": "병인(丙寅)",
+      "day": "무오(戊午)",
+      "source": "https://saju.teamcat.app/celebrities/홍명보"
+    },
+    "sources": [
+      "https://www.wikidata.org/wiki/Q313940",
+      "https://saju.teamcat.app/celebrities/홍명보"
+    ]
+  },
+  "chae_soo_bin": {
+    "id": "chae_soo_bin",
+    "category": "entertainer",
+    "name": "채수빈",
+    "birth_date": "1994-07-10",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "스타쉽엔터테인먼트 공식 배우 프로필에 1994년 7월 10일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "갑술(甲戌)",
+      "month": "신미(辛未)",
+      "day": "정유(丁酉)",
+      "source": "https://saju.teamcat.app/celebrities/채수빈"
+    },
+    "sources": [
+      "https://www.starship-ent.com/actor/chaesoobin",
+      "https://saju.teamcat.app/celebrities/채수빈"
+    ]
+  },
+  "ahn_hee_yeon": {
+    "id": "ahn_hee_yeon",
+    "category": "entertainer",
+    "name": "안희연",
+    "birth_date": "1992-05-01",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1992년 5월 1일로 기재. 출생 시각 미상.",
+    "current_role": "가수·배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "임신(壬申)",
+      "month": "갑진(甲辰)",
+      "day": "정축(丁丑)",
+      "source": "https://saju.teamcat.app/celebrities/안희연"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=96263",
+      "https://saju.teamcat.app/celebrities/안희연"
+    ]
+  },
+  "ahn_bo_hyun": {
+    "id": "ahn_bo_hyun",
+    "category": "entertainer",
+    "name": "안보현",
+    "birth_date": "1988-05-16",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1988년 5월 16일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "무진(戊辰)",
+      "month": "정사(丁巳)",
+      "day": "신미(辛未)",
+      "source": "https://saju.teamcat.app/celebrities/안보현"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=99356",
+      "https://saju.teamcat.app/celebrities/안보현"
+    ]
+  },
+  "jeon_woong_tae": {
+    "id": "jeon_woong_tae",
+    "category": "athlete",
+    "name": "전웅태",
+    "birth_date": "1995-08-01",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "Wikidata 공개 인물 자료에 1995년 8월 1일로 기재. 출생 시각 미상.",
+    "current_role": "근대5종 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "을해(乙亥)",
+      "month": "계미(癸未)",
+      "day": "갑자(甲子)",
+      "source": "https://saju.teamcat.app/celebrities/전웅태"
+    },
+    "sources": [
+      "https://www.wikidata.org/wiki/Q26790002",
+      "https://saju.teamcat.app/celebrities/전웅태"
+    ]
+  },
+  "oh_sang_wook": {
+    "id": "oh_sang_wook",
+    "category": "athlete",
+    "name": "오상욱",
+    "birth_date": "1996-09-30",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "Wikidata 공개 인물 자료에 1996년 9월 30일로 기재. 출생 시각 미상.",
+    "current_role": "펜싱 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "병자(丙子)",
+      "month": "정유(丁酉)",
+      "day": "경오(庚午)",
+      "source": "https://saju.teamcat.app/celebrities/오상욱"
+    },
+    "sources": [
+      "https://www.wikidata.org/wiki/Q27999606",
+      "https://saju.teamcat.app/celebrities/오상욱"
+    ]
+  },
+  "seo_kang_jun": {
+    "id": "seo_kang_jun",
+    "category": "entertainer",
+    "name": "서강준",
+    "birth_date": "1993-10-12",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1993년 10월 12일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "계유(癸酉)",
+      "month": "임술(壬戌)",
+      "day": "병인(丙寅)",
+      "source": "https://saju.teamcat.app/celebrities/서강준"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=87470",
+      "https://saju.teamcat.app/celebrities/서강준"
+    ]
+  },
+  "lee_dong_gook": {
+    "id": "lee_dong_gook",
+    "category": "athlete",
+    "name": "이동국",
+    "birth_date": "1979-04-29",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "대한축구협회 기록실 선수 프로필에 1979년 4월 29일로 기재. 출생 시각 미상.",
+    "current_role": "은퇴한 축구 선수·방송인",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "기미(己未)",
+      "month": "무진(戊辰)",
+      "day": "병인(丙寅)",
+      "source": "https://saju.teamcat.app/celebrities/이동국"
+    },
+    "sources": [
+      "https://www.kfa.or.kr/archive/player_record.php?search_val=%EC%9D%B4%EB%8F%99%EA%B5%AD",
+      "https://saju.teamcat.app/celebrities/이동국"
+    ]
+  },
+  "lee_eun_gyeol": {
+    "id": "lee_eun_gyeol",
+    "category": "entertainer",
+    "name": "이은결",
+    "birth_date": "1981-10-02",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "Wikidata 공개 인물 자료에 1981년 10월 2일로 기재. 출생 시각 미상.",
+    "current_role": "마술사·공연가",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "신유(辛酉)",
+      "month": "정유(丁酉)",
+      "day": "계축(癸丑)",
+      "source": "https://saju.teamcat.app/celebrities/이은결"
+    },
+    "sources": [
+      "https://www.wikidata.org/wiki/Q6651873",
+      "https://saju.teamcat.app/celebrities/이은결"
+    ]
+  },
+  "lee_hyun_joong": {
+    "id": "lee_hyun_joong",
+    "category": "athlete",
+    "name": "이현중",
+    "birth_date": "2000-10-23",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "Wikidata 공개 인물 자료에 2000년 10월 23일로 기재. 출생 시각 미상.",
+    "current_role": "농구 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "경진(庚辰)",
+      "month": "병술(丙戌)",
+      "day": "갑인(甲寅)",
+      "source": "https://saju.teamcat.app/celebrities/이현중"
+    },
+    "sources": [
+      "https://www.wikidata.org/wiki/Q104416379",
+      "https://saju.teamcat.app/celebrities/이현중"
+    ]
+  },
+  "song_hye_kyo": {
+    "id": "song_hye_kyo",
+    "category": "entertainer",
+    "name": "송혜교",
+    "birth_date": "1981-11-22",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "Wikidata 공개 인물 자료에 1981년 11월 22일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "신유(辛酉)",
+      "month": "기해(己亥)",
+      "day": "갑진(甲辰)",
+      "source": "https://saju.teamcat.app/celebrities/송혜교"
+    },
+    "sources": [
+      "https://www.wikidata.org/wiki/Q1080180",
+      "https://saju.teamcat.app/celebrities/송혜교"
+    ]
+  },
+  "yoon_seok_yeol": {
+    "id": "yoon_seok_yeol",
+    "category": "politician",
+    "name": "윤석열",
+    "birth_date": "1960-12-18",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "Wikidata 공개 인물 자료에 1960년 12월 18일로 기재. 출생 시각 미상. 당시 표준시 차이는 만세력 원국 출처의 계산을 따름.",
+    "current_role": "대한민국 제20대 대통령(전직)",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "경자(庚子)",
+      "month": "무자(戊子)",
+      "day": "경진(庚辰)",
+      "source": "https://saju.teamcat.app/celebrities/윤석열"
+    },
+    "sources": [
+      "https://www.wikidata.org/wiki/Q16090635",
+      "https://saju.teamcat.app/celebrities/윤석열"
+    ]
   }
 }
