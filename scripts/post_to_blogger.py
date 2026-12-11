@@ -381,7 +381,7 @@ def resolve_person_photo(person: dict) -> dict | None:
                         "titles": title,
                     },
                     headers=headers,
-                    timeout=20,
+                    timeout=8,
                 )
                 response.raise_for_status()
                 pages = response.json().get("query", {}).get("pages", {})
