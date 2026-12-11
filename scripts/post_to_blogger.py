@@ -356,77 +356,81 @@ def fetch_image(query: str) -> dict | None:
 PHOTO_CACHE: dict[str, dict | None] = {}
 
 
+def _commercial_reuse_license(license_name: str) -> bool:
+    """상업적 이용이 명시적으로 허용되는 표준 라이선스만 통과시킨다."""
+    value = (license_name or "").casefold().replace(" ", "")
+    return ("cc0" in value or "publicdomain" in value or "ccby" in value
+            or "kogltype1" in value or "공공누리제1유형" in value)
+
+
 def resolve_person_photo(person: dict) -> dict | None:
-    """위키백과 문서의 대표 이미지를 조회한다. 429는 대기 후 재시도한다."""
-    if person.get("photo_url"):
-        return {"url": person["photo_url"], "source": person.get("photo_source", "")}
+    """상업적 재사용이 명시적으로 허용된 Wikimedia Commons 사진만 반환한다."""
     cache_key = person.get("id") or person.get("name", "")
     if cache_key in PHOTO_CACHE:
         return PHOTO_CACHE[cache_key]
 
-    headers = {"User-Agent": "BloggerSajuPublisher/1.0 (public-figure image lookup)"}
-    for language in ("ko", "en"):
-        endpoint = f"https://{language}.wikipedia.org/w/api.php"
-        rate_limited = False
-        for title in person_name_aliases(person):
-            for attempt in range(3):
-                try:
-                    response = requests.get(
-                        endpoint,
-                        params={
-                            "action": "query",
-                            "format": "json",
-                            "prop": "pageimages|info",
-                            "inprop": "url",
-                            "piprop": "original",
-                            "pithumbsize": 1200,
-                            "titles": title,
-                        },
-                        headers=headers,
-                        timeout=8,
-                    )
-                    if response.status_code == 429:
-                        retry_after = response.headers.get("Retry-After")
-                        try:
-                            wait_seconds = int(retry_after) if retry_after else 5 * (attempt + 1)
-                        except ValueError:
-                            wait_seconds = 5 * (attempt + 1)
-                        wait_seconds = min(max(wait_seconds, 3), 15)
-                        print(f"Wikipedia 429 제한: {person.get('name')} / {language} / {wait_seconds}초 대기")
-                        if attempt == 2:
-                            rate_limited = True
-                            break
-                        time.sleep(wait_seconds)
-                        continue
-                    response.raise_for_status()
-                    pages = response.json().get("query", {}).get("pages", {})
-                    for page in pages.values():
-                        image_data = page.get("original") or page.get("thumbnail")
-                        image_url = image_data.get("source") if image_data else None
-                        source_url = page.get("fullurl")
-                        if image_url and image_url.startswith("https://") and source_url:
-                            result = {"url": image_url, "source": source_url}
-                            PHOTO_CACHE[cache_key] = result
-                            print(f"인물 사진 URL 확인: {person.get('name')} ({language} Wikipedia)")
-                            return result
-                    break
-                except (requests.RequestException, ValueError) as exc:
-                    print(f"사진 검색 실패(계속 진행): {person.get('name')} / {language} / {exc}", file=sys.stderr)
-                    break
-            if rate_limited:
-                break
-        if rate_limited:
-            # 한 언어에서 API 제한이 걸리면 다른 언어도 같은 제한을 받을 수 있어 즉시 중단한다.
-            break
+    if person.get("photo_url"):
+        license_name = person.get("photo_license", "")
+        if _commercial_reuse_license(license_name) and person.get("photo_source"):
+            result = {"url": person["photo_url"], "source": person["photo_source"],
+                      "credit": person.get("photo_credit", ""), "license": license_name}
+            PHOTO_CACHE[cache_key] = result
+            return result
+        print(f"상업적 이용 라이선스 미확인으로 사진 제외: {person.get('name')}")
+        PHOTO_CACHE[cache_key] = None
+        return None
+
+    endpoint = "https://commons.wikimedia.org/w/api.php"
+    headers = {"User-Agent": "BloggerSajuPublisher/1.0 (commercially licensed image lookup)"}
+    for alias in person_name_aliases(person):
+        try:
+            search = requests.get(endpoint, params={
+                "action": "query", "format": "json", "list": "search",
+                "srnamespace": 6, "srlimit": 10, "srsearch": f'"{alias}"',
+            }, headers=headers, timeout=12)
+            search.raise_for_status()
+            titles = [item.get("title") for item in search.json().get("query", {}).get("search", [])
+                      if item.get("title", "").startswith("File:")]
+            if not titles:
+                continue
+            info = requests.get(endpoint, params={
+                "action": "query", "format": "json", "prop": "imageinfo",
+                "iiprop": "url|extmetadata", "titles": "|".join(titles),
+            }, headers=headers, timeout=12)
+            info.raise_for_status()
+            for page in info.json().get("query", {}).get("pages", {}).values():
+                image_info = (page.get("imageinfo") or [{}])[0]
+                metadata = image_info.get("extmetadata", {})
+                license_name = metadata.get("LicenseShortName", {}).get("value", "")
+                if not _commercial_reuse_license(license_name):
+                    continue
+                title_text = page.get("title", "")
+                description = metadata.get("ImageDescription", {}).get("value", "")
+                if alias.casefold() not in (title_text + " " + description).casefold():
+                    continue
+                image_url = image_info.get("url")
+                if not image_url or not image_url.startswith("https://"):
+                    continue
+                source_url = "https://commons.wikimedia.org/wiki/" + requests.utils.quote(title_text.replace(" ", "_"), safe=":_")
+                credit = (metadata.get("Attribution", {}).get("value")
+                          or metadata.get("Artist", {}).get("value")
+                          or metadata.get("Credit", {}).get("value") or "원저작자 표기 참조")
+                result = {"url": image_url, "source": source_url,
+                          "credit": credit, "license": license_name}
+                PHOTO_CACHE[cache_key] = result
+                print(f"상업적 이용 허용 사진 확인: {person.get('name')} / {license_name}")
+                return result
+        except (requests.RequestException, ValueError) as exc:
+            print(f"Commons 사진 검색 실패(계속 진행): {person.get('name')} / {exc}", file=sys.stderr)
 
     PHOTO_CACHE[cache_key] = None
-    print(f"위키백과 대표 사진 없음: {person.get('name')}")
+    print(f"상업적 이용 허용 사진 없음: {person.get('name')}")
     return None
 
 
 def build_html(body: str, image: dict | None, person: dict | None = None) -> str:
     # 유명인 사진은 people.json의 지정 URL 또는 위키백과 대표 이미지 URL을 사용한다.
-    if person and person.get("photo_url"):
+    if person and person.get("photo_url") and _commercial_reuse_license(person.get("photo_license", "")):
         source_url = person.get("photo_source", "")
         credit = person.get("photo_credit", "")
         license_name = person.get("photo_license", "")
@@ -614,6 +618,8 @@ def create_celebrity_post_for_schedule(access_token: str, person: dict, publish_
     if photo:
         person_for_html["photo_url"] = photo["url"]
         person_for_html["photo_source"] = photo["source"]
+        person_for_html["photo_credit"] = photo.get("credit", "")
+        person_for_html["photo_license"] = photo.get("license", "")
     html = f"<!-- blogger-auto-person-id:{person['id']} -->" + build_html(post["html_body"], None, person_for_html)
     labels = build_astrology_labels(person)
     result = create_blogger_post(access_token, post["title"], html, labels, publish_at=publish_at)
@@ -672,6 +678,8 @@ def repair_scheduled_post_photos(access_token: str) -> None:
         person_for_html = dict(person)
         person_for_html["photo_url"] = photo["url"]
         person_for_html["photo_source"] = photo["source"]
+        person_for_html["photo_credit"] = photo.get("credit", "")
+        person_for_html["photo_license"] = photo.get("license", "")
         figure_html = build_html("", None, person_for_html)
         marker = f"<!-- blogger-auto-person-id:{person['id']} -->"
         new_content = marker + figure_html + content
@@ -842,7 +850,20 @@ def main():
     else:
         raise ValueError("POST_MODE는 general 또는 celebrity여야 합니다.")
 
-    html = build_html(post["html_body"], None if person else fetch_image(post.get("image_query", post["title"])), person)
+    if person:
+        photo = resolve_person_photo(person)
+        person_for_html = dict(person)
+        if photo:
+            person_for_html.update({
+                "photo_url": photo["url"], "photo_source": photo["source"],
+                "photo_credit": photo.get("credit", ""), "photo_license": photo.get("license", ""),
+            })
+        else:
+            person_for_html.pop("photo_url", None)
+            person_for_html.pop("photo_license", None)
+        html = build_html(post["html_body"], None, person_for_html)
+    else:
+        html = build_html(post["html_body"], fetch_image(post.get("image_query", post["title"])), None)
     result = create_blogger_post(access_token, post["title"], html, labels)
     print("발행 완료:", result.get("url", result))
     print("적용 라벨:", labels)
