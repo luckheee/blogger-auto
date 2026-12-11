@@ -128,23 +128,50 @@ def build_astrology_labels(person: dict) -> list[str]:
         labels.append(category_label)
     if person.get("name"):
         labels.append(person["name"])
-    labels.extend([day_stem + day_branch + "일주", STEM_KOREAN[day_stem] + "일간", STEM_ELEMENT[day_stem] + "오행"])
-    ten_gods = set()
-    represented_elements = set()
-    for stem, branch in parsed:
-        ten_gods.add(ten_god(day_stem, stem))
-        represented_elements.add(STEM_ELEMENT[stem])
+
+    # 일주·일간 식별 태그와 별개로, 오행·십성 분포는 년주·월주·일주 전체에서 집계.
+    labels.extend([day_stem + day_branch + "일주", STEM_KOREAN[day_stem] + "일간"])
+    element_counts = {element: 0 for element in ("목", "화", "토", "금", "수")}
+    ten_god_counts = {name: 0 for name in (
+        "비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"
+    )}
+
+    for pillar_index, (stem, branch) in enumerate(parsed):
+        element_counts[STEM_ELEMENT[stem]] += 1
+        # 일간은 자기 자신이므로 십성 빈도에서 제외하고 년간·월간은 모두 포함.
+        if pillar_index != 2:
+            ten_god_counts[ten_god(day_stem, stem)] += 1
+
+        # 지지 자체의 오행과 지장간을 모두 반영해 전체 원국의 오행 분포 계산.
+        element_counts[BRANCH_ELEMENT[branch]] += 1
         for hidden in BRANCH_HIDDEN_STEMS[branch]:
-            ten_gods.add(ten_god(day_stem, hidden))
-            represented_elements.add(STEM_ELEMENT[hidden])
-    # 천간과 지장간을 합산해 목·화·토·금·수 다섯 오행이 모두 확인될 때만 부여
-    if represented_elements == {"목", "화", "토", "금", "수"}:
+            element_counts[STEM_ELEMENT[hidden]] += 1
+            ten_god_counts[ten_god(day_stem, hidden)] += 1
+
+    present_elements = [element for element, count in element_counts.items() if count > 0]
+    labels.extend(present_elements)
+    if len(present_elements) == 5:
         labels.append("오행구족")
-    labels.extend(sorted(ten_gods))
+
+    # 전체 천간(일간 제외)과 지장간에서 확인되는 십성을 모두 태그로 부여.
+    present_ten_gods = [name for name, count in ten_god_counts.items() if count > 0]
+    labels.extend(present_ten_gods)
+
+    # 가장 빈도가 높은 오행과 십성은 강세 태그로 추가. 동률이면 모두 부여.
+    max_element_count = max(element_counts.values())
+    labels.extend(
+        element + "강세" for element, count in element_counts.items()
+        if count == max_element_count and count > 0
+    )
+    max_ten_god_count = max(ten_god_counts.values())
+    labels.extend(
+        name + "강세" for name, count in ten_god_counts.items()
+        if count == max_ten_god_count and count > 0
+    )
+
     for position, (stem, branch) in zip(("년지", "월지", "일지"), parsed):
         stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(branch)]
         labels.extend([stage, position + stage])
-    # 중복 제거 및 Blogger 라벨의 빈 값 제거
     return list(dict.fromkeys(label for label in labels if label))
 
 def get_access_token() -> str:
