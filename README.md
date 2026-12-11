@@ -1,7 +1,6 @@
-# Blogger 자동 포스팅 (GitHub Actions)
+# Blogger 유명인 사주 자동 포스팅 (GitHub Actions)
 
-매일 2회(KST 09:00 / 15:00) Gemini API(무료)로 유명인/역사적 인물의 사주(명리학) 분석
-글을 생성하고, Blogger 공식 API로 자동 발행합니다.
+매일 한국시간 오전 9시에 정치인·운동선수·연예인 중 한 분야와 인물을 무작위로 골라, 검증된 생년월일 및 만세력 원국을 바탕으로 글을 생성하고 Blogger에 즉시 발행합니다.
 
 ## 주제 영역 / 이미지 (중요)
 `scripts/people.json`에 등록된 인물 데이터(생년월일 등 공개된 사실 정보)만 사용합니다.
@@ -13,14 +12,11 @@
 `scripts/post_to_blogger.py` 안의 "[다른 AI/개발자에게]" 주석 블록에 설명되어 있습니다.
 
 ## 동작 방식
-1. `POST_MODE` 환경변수로 `general`(생활정보, `keywords.json` 사용) 또는
-   `celebrity`(사주 분석, `people.json` 사용) 모드를 선택합니다. 기본은 `celebrity`.
+1. 기본 `celebrity` 모드에서 `people.json`의 정치인·운동선수·연예인 후보 중 분야와 인물을 무작위로 선택합니다. 수동 실행 시 인물 ID를 지정할 수도 있습니다.
 2. Gemini API(`gemini-2.5-flash`, 무료 등급)로 제목+본문(HTML)을 생성합니다.
 3. (선택) Unsplash API로 '범용 상징 이미지'(인물 사진 아님) 1장을 본문에 삽입합니다.
    `UNSPLASH_ACCESS_KEY`가 없으면 이미지 없이 발행됩니다.
-4. Blogger API로 먼저 **초안(draft)** 으로 저장합니다.
-5. `SCHEDULE_HOURS_FROM_NOW`가 설정되어 있으면 그 시간 뒤로 **예약 발행**합니다.
-   없으면 초안 상태로 남습니다 (사람이 검수 후 수동 발행 가능).
+4. Blogger API로 초안을 생성한 뒤 `PUBLISH_IMMEDIATELY=true` 설정으로 즉시 공개합니다. GitHub Actions 일정은 UTC 00:00, 즉 한국시간 오전 9시입니다.
 
 ## 사전 준비 (최초 1회만)
 
@@ -68,7 +64,7 @@ https://unsplash.com/developers → "New Application" → Access Key 발급.
 ### 7. 워크플로 테스트
 저장소의 "Actions" 탭 → "Blogger 자동 포스팅 (하루 2회)" → "Run workflow" 버튼으로
 `post_mode`(celebrity/general)와 `person_id`를 선택해 수동 테스트할 수 있습니다.
-이후로는 매일 자동으로 2회 실행됩니다.
+이후로는 매일 한국시간 오전 9시에 자동 실행됩니다.
 
 ## 인물 추가하기
 `scripts/people.json`에 아래 형식으로 추가합니다. 출생 시각·양력/음력이 불확실하면
