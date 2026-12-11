@@ -134,16 +134,12 @@ def build_astrology_labels(person: dict) -> list[str]:
     labels = []
     if category_label:
         labels.append(category_label)
-    if person.get("name"):
-        labels.append(person["name"])
     if not all(pillars):
         return list(dict.fromkeys(labels))
 
     parsed = [pillar_chars(value) for value in pillars]
     day_stem, day_branch = parsed[2]
-    labels.extend([
-        STEM_KOREAN_CHAR[day_stem] + BRANCH_KOREAN_CHAR[day_branch] + "일주",
-    ])
+    labels.append(STEM_KOREAN_CHAR[day_stem] + BRANCH_KOREAN_CHAR[day_branch] + "일주")
 
     # 대표 오행·십성만 선택한다. 세부 분포 전체를 태그로 나열하지 않는다.
     element_counts = {element: 0 for element in ("목", "화", "토", "금", "수")}
@@ -416,7 +412,10 @@ def repair_existing_post_labels(access_token: str) -> None:
             if matched.get("chart") and all(matched["chart"].get(k) for k in ("year", "month", "day")):
                 labels = build_astrology_labels(matched)
             else:
-                labels = ["유명인사주", "명리학", matched.get("name", "")]
+                category_label = {
+                    "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인"
+                }.get(matched.get("category"))
+                labels = [category_label] if category_label else []
         else:
             # 인물 식별 근거가 없는 글은 인물/분야 라벨을 추정하지 않는다.
             skipped += 1
