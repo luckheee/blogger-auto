@@ -360,6 +360,8 @@ PHOTO_CACHE: dict[str, dict | None] = {}
 def _commercial_reuse_license(license_name: str) -> bool:
     """상업적 이용이 명시적으로 허용되는 표준 라이선스만 통과시킨다."""
     value = (license_name or "").casefold().replace(" ", "")
+    if "nc" in value or "nd" in value:
+        return False
     return ("cc0" in value or "publicdomain" in value or "ccby" in value
             or "kogltype1" in value or "공공누리제1유형" in value)
 
