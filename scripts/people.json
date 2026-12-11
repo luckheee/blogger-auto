@@ -13,5 +13,83 @@
     ],
     "photo_url": "https://pf.or.kr/static/images/sub/info/about_monk.png",
     "photo_source": "https://pf.or.kr/info/pn_about"
+  },
+  "lee_jae_myung": {
+    "id": "lee_jae_myung",
+    "category": "politician",
+    "name": "이재명",
+    "birth_date": "1964-12-22",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "경상북도 안동",
+    "birth_information_note": "공식 대통령 프로필에 1964년 12월 22일로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 대통령",
+    "current_role_checked_at": "2026-12-11",
+    "current_role_sources": [
+      "https://en.president.go.kr/president",
+      "https://www.puac.go.kr/lang/kr/view/intrcn/int_chp_pro.jsp"
+    ],
+    "chart": {
+      "year": "갑진(甲辰)",
+      "month": "병자(丙子)",
+      "day": "을사(乙巳)",
+      "source": "https://maisondesaju.com/manse/date/1964-12-22"
+    },
+    "sources": [
+      "https://en.president.go.kr/president",
+      "https://maisondesaju.com/manse/date/1964-12-22"
+    ]
+  },
+  "kim_yuna": {
+    "id": "kim_yuna",
+    "category": "athlete",
+    "name": "김연아",
+    "birth_date": "1990-09-05",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "경기도 부천",
+    "birth_information_note": "국제빙상경기연맹(ISU) 선수 프로필에 1990년 9월 5일로 기재. 출생 시각 미상.",
+    "current_role": "은퇴한 피겨스케이팅 선수이며 유니세프 국제친선대사로 활동",
+    "current_role_checked_at": "2026-12-11",
+    "current_role_sources": [
+      "https://www.unicef.org/goodwill-ambassadors/yuna-kim",
+      "https://isu-skating.com/en/figure-skating/skaters/yuna-kim/"
+    ],
+    "chart": {
+      "year": "경오(庚午)",
+      "month": "갑신(甲申)",
+      "day": "계유(癸酉)",
+      "source": "https://mitjulsaju.com/manse/1990/09/05"
+    },
+    "sources": [
+      "https://isu-skating.com/en/figure-skating/skaters/yuna-kim/",
+      "https://mitjulsaju.com/manse/1990/09/05"
+    ]
+  },
+  "iu": {
+    "id": "iu",
+    "category": "entertainer",
+    "name": "아이유(이지은)",
+    "birth_date": "1993-05-16",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "서울",
+    "birth_information_note": "씨네21 인물 데이터베이스에 1993년 5월 16일로 기재. 출생 시각 미상.",
+    "current_role": "가수·배우",
+    "current_role_checked_at": "2026-12-11",
+    "current_role_sources": [
+      "https://cine21.com/db/person/info/?person_id=71827",
+      "https://www.edam-ent.com/"
+    ],
+    "chart": {
+      "year": "계유(癸酉)",
+      "month": "정사(丁巳)",
+      "day": "정유(丁酉)",
+      "source": "https://mitjulsaju.com/manse/1993/05/16"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=71827",
+      "https://mitjulsaju.com/manse/1993/05/16"
+    ]
   }
 }
