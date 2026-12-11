@@ -6,6 +6,7 @@ import os
 import sys
 import json
 import datetime
+import random
 import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -34,6 +35,22 @@ def load_person(person_id: str) -> dict:
     if person_id not in people:
         raise ValueError(f"등록되지 않은 인물 ID: {person_id}")
     return people[person_id]
+
+
+def choose_random_person() -> dict:
+    with open(PEOPLE_PATH, "r", encoding="utf-8") as f:
+        people = json.load(f)
+    categories = {
+        category: [p for p in people.values() if p.get("category") == category and p.get("chart")]
+        for category in ("politician", "athlete", "entertainer")
+    }
+    categories = {key: values for key, values in categories.items() if values}
+    if not categories:
+        raise ValueError("정치인·운동선수·연예인 분야에 발행 가능한 인물이 없습니다.")
+    category = random.SystemRandom().choice(sorted(categories))
+    person = random.SystemRandom().choice(categories[category])
+    print(f"무작위 분야 선택: {category} / 인물: {person['name']}")
+    return person
 
 
 def get_access_token() -> str:
@@ -157,13 +174,26 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
     if not post_id:
         raise RuntimeError("Blogger가 초안 ID를 반환하지 않았습니다.")
 
+    publish_url = f"{BLOGGER_POST_URL.format(blog_id=blog_id)}{post_id}/publish"
+    if os.environ.get("PUBLISH_IMMEDIATELY", "").lower() == "true":
+        published = requests.post(
+            publish_url,
+            params={"access_token": access_token},
+            timeout=30,
+        )
+        if published.status_code >= 300:
+            print("Blogger 즉시 발행 오류:", published.status_code, published.text, file=sys.stderr)
+            published.raise_for_status()
+        result = published.json()
+        print("즉시 발행 완료:", result.get("published", result.get("url", post_id)))
+        return result
+
     schedule_hours = os.environ.get("SCHEDULE_HOURS_FROM_NOW")
     if not schedule_hours:
-        print(f"초안 저장 완료 (post_id={post_id}). 예약 시간 미설정으로 초안 상태 유지.")
+        print(f"초안 저장 완료 (post_id={post_id}). 발행 설정이 없어 초안 상태 유지.")
         return draft
 
     publish_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=float(schedule_hours))
-    publish_url = f"{BLOGGER_POST_URL.format(blog_id=blog_id)}{post_id}/publish"
     scheduled = requests.post(
         publish_url,
         params={
@@ -181,10 +211,11 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
     return result
 
 def main():
-    mode = os.environ.get("POST_MODE", "general").strip().lower()
+    mode = os.environ.get("POST_MODE", "celebrity").strip().lower()
+    person = None
     if mode == "celebrity":
-        person_id = os.environ.get("PERSON_ID", "pomnyun").strip()
-        person = load_person(person_id)
+        person_id = os.environ.get("PERSON_ID", "").strip()
+        person = load_person(person_id) if person_id else choose_random_person()
         print(f"유명인 사주 콘텐츠 생성: {person['name']}")
         post = generate_celebrity_post(person)
         labels = post.get("labels", [])
@@ -199,7 +230,6 @@ def main():
     image = fetch_image(post.get("image_query", post["title"])) if not person else None
     html = build_html(post["html_body"], image, person)
     access_token = get_access_token()
-    delete_existing_post_by_url(access_token, os.environ.get("DELETE_POST_URL", ""))
     result = create_blogger_post(access_token, post["title"], html, labels)
     print("발행 완료:", result.get("url", result))
     print("적용 라벨:", labels)
