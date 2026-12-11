@@ -380,9 +380,93 @@ def create_celebrity_post_for_schedule(access_token: str, person: dict, publish_
     print("적용 라벨:", labels)
 
 
+def repair_existing_post_labels(access_token: str) -> None:
+    """기존 LIVE/SCHEDULED/DRAFT 글의 라벨을 인물 원국 자료 기준으로 일괄 보정한다."""
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    base_url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {
+        "access_token": access_token,
+        "maxResults": 500,
+        "status": ["LIVE", "SCHEDULED", "DRAFT"],
+    }
+    with open(PEOPLE_PATH, "r", encoding="utf-8") as f:
+        people = json.load(f)
+    posts = []
+    page_token = None
+    while True:
+        query = dict(params)
+        if page_token:
+            query["pageToken"] = page_token
+        response = requests.get(base_url, params=query, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        posts.extend(data.get("items", []))
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+
+    updated = 0
+    skipped = 0
+    failed = []
+    for post in posts:
+        title = post.get("title", "")
+        content = post.get("content", "")
+        matched = None
+        for person in people.values():
+            names = [person.get("name", "")]
+            if person.get("id") == "iu":
+                names.append("이지은")
+            if any(name and (name in title or name in content) for name in names):
+                matched = person
+                break
+
+        if matched:
+            if matched.get("chart") and all(matched["chart"].get(k) for k in ("year", "month", "day")):
+                labels = build_astrology_labels(matched)
+            else:
+                labels = ["유명인사주", "명리학", matched.get("name", "")]
+        else:
+            # 인물 식별 근거가 없는 글은 인물/분야 라벨을 추정하지 않는다.
+            skipped += 1
+            print(f"인물 식별 불가로 라벨 수정 보류: {title}")
+            continue
+
+        labels = list(dict.fromkeys(x for x in labels if x))
+        patch_url = f"{base_url}/{post['id']}"
+        patch = requests.patch(
+            patch_url,
+            params={"access_token": access_token},
+            json={"labels": labels},
+            timeout=30,
+        )
+        if patch.status_code == 400 and len(labels) > 20:
+            # Blogger 라벨 수 제한에 대비해 핵심 분류부터 20개로 축소한다.
+            patch = requests.patch(
+                patch_url,
+                params={"access_token": access_token},
+                json={"labels": labels[:20]},
+                timeout=30,
+            )
+            if patch.status_code < 300:
+                labels = labels[:20]
+        if patch.status_code >= 300:
+            failed.append(f"{title} ({patch.status_code}: {patch.text[:300]})")
+            print(f"라벨 수정 실패: {failed[-1]}", file=sys.stderr)
+            continue
+        updated += 1
+        print(f"라벨 수정 완료: {title} -> {', '.join(labels)}")
+
+    print(f"기존 글 라벨 수정 결과: 전체 {len(posts)}편 / 수정 {updated}편 / 인물 식별 보류 {skipped}편 / 실패 {len(failed)}편")
+    if failed:
+        raise RuntimeError("일부 기존 글의 라벨 수정 실패: " + " | ".join(failed))
+
+
 def main():
     mode = os.environ.get("POST_MODE", "celebrity").strip().lower()
     access_token = get_access_token()
+    if os.environ.get("POST_BATCH_MODE", "").lower() == "repair_labels":
+        repair_existing_post_labels(access_token)
+        return
     if os.environ.get("POST_BATCH_MODE", "").lower() == "six":
         slots = next_six_publish_times()
         previous_id = None
