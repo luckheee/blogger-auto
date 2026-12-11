@@ -144,6 +144,15 @@ def generate_celebrity_post(person: dict) -> dict:
         raise ValueError("Gemini가 제목 또는 본문을 생성하지 못했습니다.")
     if "현재 활동과 사주 원국 비교" not in data["html_body"]:
         raise ValueError("필수 섹션 '현재 활동과 사주 원국 비교'가 누락되어 발행을 중단합니다.")
+    relation_rows = "".join(
+        f"<tr><td>{line}</td></tr>" for line in branch_relations.splitlines()
+    )
+    data["html_body"] += (
+        "<h2>원국 지지의 형·충·파·해·합</h2>"
+        "<p>년지·월지·일지 사이에서 확인되는 관계를 정리했습니다. "
+        "해당 관계가 없으면 없다고 표시합니다.</p>"
+        "<table><tbody>" + relation_rows + "</tbody></table>"
+    )
     source_items = []
     for url in dict.fromkeys(sources + role_sources + ([chart_source] if chart_source else [])):
         source_items.append(f'<li><a href="{url}" target="_blank" rel="noopener">{url}</a></li>')
