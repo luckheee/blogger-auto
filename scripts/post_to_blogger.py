@@ -114,65 +114,58 @@ def pillar_chars(value: str) -> tuple[str, str]:
     return match.group(1), match.group(2)
 
 
+STEM_KOREAN_CHAR = {
+    "甲": "갑", "乙": "을", "丙": "병", "丁": "정", "戊": "무",
+    "己": "기", "庚": "경", "辛": "신", "壬": "임", "癸": "계",
+}
+BRANCH_KOREAN_CHAR = {
+    "子": "자", "丑": "축", "寅": "인", "卯": "묘", "辰": "진", "巳": "사",
+    "午": "오", "未": "미", "申": "신", "酉": "유", "戌": "술", "亥": "해",
+}
+
+
 def build_astrology_labels(person: dict) -> list[str]:
+    """검색에 필요한 대표 키워드만 생성한다. 한자 표기는 라벨에 사용하지 않는다."""
     chart = person.get("chart") or {}
     pillars = [chart.get(k) for k in ("year", "month", "day")]
-    if not all(pillars):
-        return ["유명인사주", "명리학", person.get("name", "")]
-    parsed = [pillar_chars(value) for value in pillars]
-    day_stem, day_branch = parsed[2]
-    labels = ["유명인사주", "명리학", "오행", "십성", "12운성"]
     category_label = {
         "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인"
     }.get(person.get("category"))
+    labels = ["유명인사주"]
     if category_label:
         labels.append(category_label)
     if person.get("name"):
         labels.append(person["name"])
+    if not all(pillars):
+        return list(dict.fromkeys(labels))
 
-    # 일주·일간 식별 태그와 별개로, 오행·십성 분포는 년주·월주·일주 전체에서 집계.
-    labels.extend([day_stem + day_branch + "일주", STEM_KOREAN[day_stem] + "일간"])
+    parsed = [pillar_chars(value) for value in pillars]
+    day_stem, day_branch = parsed[2]
+    labels.extend([
+        STEM_KOREAN_CHAR[day_stem] + BRANCH_KOREAN_CHAR[day_branch] + "일주",
+        STEM_KOREAN[day_stem] + "일간",
+    ])
+
+    # 대표 오행·십성만 선택한다. 세부 분포 전체를 태그로 나열하지 않는다.
     element_counts = {element: 0 for element in ("목", "화", "토", "금", "수")}
     ten_god_counts = {name: 0 for name in (
         "비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"
     )}
-
     for pillar_index, (stem, branch) in enumerate(parsed):
         element_counts[STEM_ELEMENT[stem]] += 1
-        # 일간은 자기 자신이므로 십성 빈도에서 제외하고 년간·월간은 모두 포함.
         if pillar_index != 2:
             ten_god_counts[ten_god(day_stem, stem)] += 1
-
-        # 지지 자체의 오행과 지장간을 모두 반영해 전체 원국의 오행 분포 계산.
         element_counts[BRANCH_ELEMENT[branch]] += 1
         for hidden in BRANCH_HIDDEN_STEMS[branch]:
             element_counts[STEM_ELEMENT[hidden]] += 1
             ten_god_counts[ten_god(day_stem, hidden)] += 1
 
-    present_elements = [element for element, count in element_counts.items() if count > 0]
-    labels.extend(present_elements)
-    if len(present_elements) == 5:
-        labels.append("오행구족")
-
-    # 전체 천간(일간 제외)과 지장간에서 확인되는 십성을 모두 태그로 부여.
-    present_ten_gods = [name for name, count in ten_god_counts.items() if count > 0]
-    labels.extend(present_ten_gods)
-
-    # 가장 빈도가 높은 오행과 십성은 강세 태그로 추가. 동률이면 모두 부여.
-    max_element_count = max(element_counts.values())
-    labels.extend(
-        element + "강세" for element, count in element_counts.items()
-        if count == max_element_count and count > 0
-    )
-    max_ten_god_count = max(ten_god_counts.values())
-    labels.extend(
-        name + "강세" for name, count in ten_god_counts.items()
-        if count == max_ten_god_count and count > 0
-    )
-
-    for position, (stem, branch) in zip(("년지", "월지", "일지"), parsed):
-        stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(branch)]
-        labels.extend([stage, position + stage])
+    max_element = max(element_counts, key=element_counts.get)
+    if element_counts[max_element] > 0:
+        labels.append(max_element + "기운")
+    if any(ten_god_counts.values()):
+        max_god = max(ten_god_counts, key=ten_god_counts.get)
+        labels.append(max_god + "강세")
     return list(dict.fromkeys(label for label in labels if label))
 
 def get_access_token() -> str:
