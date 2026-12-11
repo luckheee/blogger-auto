@@ -10,6 +10,8 @@
     "sources": [
       "https://store.kyobobook.co.kr/person/detail/1000179101",
       "https://pf.or.kr/info/pn_about"
-    ]
+    ],
+    "photo_url": "https://pf.or.kr/static/images/sub/info/about_monk.png",
+    "photo_source": "https://pf.or.kr/info/pn_about"
   }
 }
