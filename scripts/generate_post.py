@@ -141,6 +141,7 @@ def generate_celebrity_post(person: dict) -> dict:
 - 현재 직업은 제공된 역할과 출처 범위에서만 설명. 최신 상태를 임의로 확대하지 말 것.
 - 정치인은 정책 평가·지지·반대 없이 직책과 공개 약력만 사실적으로 설명.
 - 명리학은 전통적 상징 해석이며 과학적 인과관계나 미래 예측이 아니라는 고지를 포함.
+- 기업인은 재벌 총수·그룹 창업자·주요 기업 창업자도 포함한다. 기업 활동과 직책은 출처에 확인된 역사적 사실만 쓴다.
 - image_query는 인물 또는 분야와 관련된 영어 검색어로 작성.
 - labels에는 '유명인사주','명리학'과 분야별 라벨 중 적절한 것을 포함.
 다른 설명 없이 JSON만 응답:
@@ -164,8 +165,8 @@ def generate_celebrity_post(person: dict) -> dict:
     for url in dict.fromkeys(sources + role_sources + ([chart_source] if chart_source else [])):
         source_items.append(f'<li><a href="{url}" target="_blank" rel="noopener">{url}</a></li>')
     data["html_body"] += "<h2>자료 및 참고</h2><ul>" + "".join(source_items) + "</ul>"
-    allowed = {"유명인사주", "명리학", "오행", "십성", "12운성", "12신살", "정치인", "운동선수", "연예인"}
-    category_label = {"politician": "정치인", "athlete": "운동선수", "entertainer": "연예인"}.get(person.get("category"))
+    allowed = {"유명인사주", "명리학", "오행", "십성", "12운성", "12신살", "정치인", "운동선수", "연예인", "기업인"}
+    category_label = {"politician": "정치인", "athlete": "운동선수", "entertainer": "연예인", "businessperson": "기업인"}.get(person.get("category"))
     labels = [x for x in data.get("labels", []) if x in allowed]
     for required in ("유명인사주", "명리학", category_label):
         if required and required not in labels:
