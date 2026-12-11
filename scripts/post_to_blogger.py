@@ -199,7 +199,8 @@ def main():
     image = fetch_image(post.get("image_query", post["title"])) if not person else None
     html = build_html(post["html_body"], image, person)
     access_token = get_access_token()
-    delete_existing_post_by_url(access_token, os.environ.get("DELETE_POST_URL", ""))\n    result = create_blogger_post(access_token, post["title"], html, labels)
+    delete_existing_post_by_url(access_token, os.environ.get("DELETE_POST_URL", ""))
+    result = create_blogger_post(access_token, post["title"], html, labels)
     print("발행 완료:", result.get("url", result))
     print("적용 라벨:", labels)
 
