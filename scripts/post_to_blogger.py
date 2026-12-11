@@ -140,6 +140,9 @@ def build_astrology_labels(person: dict) -> list[str]:
     parsed = [pillar_chars(value) for value in pillars]
     day_stem, day_branch = parsed[2]
     labels.append(STEM_KOREAN_CHAR[day_stem] + BRANCH_KOREAN_CHAR[day_branch] + "일주")
+    # 일간을 기준으로 일지 지지에 해당하는 12운성만 라벨에 추가한다.
+    day_stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(day_branch)]
+    labels.append("12운성-" + day_stage)
 
     # 대표 오행·십성만 선택한다. 세부 분포 전체를 태그로 나열하지 않는다.
     element_counts = {element: 0 for element in ("목", "화", "토", "금", "수")}
