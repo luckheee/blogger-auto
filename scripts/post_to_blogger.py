@@ -428,9 +428,14 @@ def build_html(body: str, image: dict | None, person: dict | None = None) -> str
     # 유명인 사진은 people.json의 지정 URL 또는 위키백과 대표 이미지 URL을 사용한다.
     if person and person.get("photo_url"):
         source_url = person.get("photo_source", "")
+        credit = person.get("photo_credit", "")
+        license_name = person.get("photo_license", "")
+        attribution = ""
+        if credit or license_name:
+            attribution = f'사진 제공: {credit} · 이용 조건: {license_name}. '
         source_html = (
-            f'<figcaption style="font-size:12px;color:#777;">사진 출처 페이지: '
-            f'<a href="{source_url}" target="_blank" rel="noopener">원본 문서</a></figcaption>'
+            f'<figcaption style="font-size:12px;color:#777;">{attribution}'
+            f'<a href="{source_url}" target="_blank" rel="noopener">사진 출처 및 라이선스</a></figcaption>'
             if source_url else ""
         )
         return (
