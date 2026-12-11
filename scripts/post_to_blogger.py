@@ -130,9 +130,16 @@ def build_astrology_labels(person: dict) -> list[str]:
         labels.append(person["name"])
     labels.extend([day_stem + day_branch + "일주", STEM_KOREAN[day_stem] + "일간", STEM_ELEMENT[day_stem] + "오행"])
     ten_gods = set()
+    represented_elements = set()
     for stem, branch in parsed:
         ten_gods.add(ten_god(day_stem, stem))
-        ten_gods.update(ten_god(day_stem, hidden) for hidden in BRANCH_HIDDEN_STEMS[branch])
+        represented_elements.add(STEM_ELEMENT[stem])
+        for hidden in BRANCH_HIDDEN_STEMS[branch]:
+            ten_gods.add(ten_god(day_stem, hidden))
+            represented_elements.add(STEM_ELEMENT[hidden])
+    # 천간과 지장간을 합산해 목·화·토·금·수 다섯 오행이 모두 확인될 때만 부여
+    if represented_elements == {"목", "화", "토", "금", "수"}:
+        labels.append("오행구족")
     labels.extend(sorted(ten_gods))
     for position, (stem, branch) in zip(("년지", "월지", "일지"), parsed):
         stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(branch)]
