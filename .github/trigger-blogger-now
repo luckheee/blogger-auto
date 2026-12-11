@@ -3,3 +3,5 @@ Retry after Blogger INVALID_ARGUMENT label fallback fix (2026-12-11 10:xx KST).
 Run bulk repair of labels on all existing Blogger posts.
 
 Apply compact Korean label set to existing posts.
+
+Remove redundant labels from existing Blogger posts.
