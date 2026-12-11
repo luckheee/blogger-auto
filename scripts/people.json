@@ -145,5 +145,302 @@
       "https://www.bbc.com/korean/news-54679953",
       "https://mingmap.app/ko/celebrities/lee-kun-hee"
     ]
+  },
+  "choi_tae_won": {
+    "id": "choi_tae_won",
+    "category": "businessperson",
+    "name": "최태원",
+    "birth_date": "1960-12-03",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "대한민국",
+    "birth_information_note": "공개 인물 데이터에 1960년 12월 3일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "SK그룹 회장",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "경자(庚子)",
+      "month": "정해(丁亥)",
+      "day": "을축(乙丑)",
+      "source": "https://saju.teamcat.app/celebrities/최태원"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/최태원"
+    ]
+  },
+  "koo_bon_moo": {
+    "id": "koo_bon_moo",
+    "category": "businessperson",
+    "name": "구본무",
+    "birth_date": "1945-02-10",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "경상남도 진주",
+    "birth_information_note": "LG 공식 약력 및 연합뉴스에 1945년 2월 10일 출생으로 기록. 출생 시각 미상.",
+    "current_role": "LG그룹 제3대 회장(작고)",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "을유(乙酉)",
+      "month": "무인(戊寅)",
+      "day": "경술(庚戌)",
+      "source": "https://saju.teamcat.app/celebrities/구본무"
+    },
+    "sources": [
+      "https://www.lg.co.kr/chairman/3/4",
+      "https://www.yna.co.kr/view/AKR20180520022600003",
+      "https://saju.teamcat.app/celebrities/구본무"
+    ]
+  },
+  "koo_kwang_mo": {
+    "id": "koo_kwang_mo",
+    "category": "businessperson",
+    "name": "구광모",
+    "birth_date": "1978-01-23",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "대한민국",
+    "birth_information_note": "금융감독원 전자공시 자료에 1978년 1월 23일로 기재. 출생 시각 미상.",
+    "current_role": "LG 대표이사 회장",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "정사(丁巳)",
+      "month": "계축(癸丑)",
+      "day": "을유(乙酉)",
+      "source": "https://saju.teamcat.app/celebrities/구광모"
+    },
+    "sources": [
+      "https://kind.krx.co.kr/external/2024/02/27/000757/20240227002109/00591.htm",
+      "https://saju.teamcat.app/celebrities/구광모"
+    ]
+  },
+  "chung_eui_sun": {
+    "id": "chung_eui_sun",
+    "category": "businessperson",
+    "name": "정의선",
+    "birth_date": "1970-10-18",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "대한민국",
+    "birth_information_note": "공개 인물 데이터에 1970년 10월 18일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "현대자동차그룹 회장",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "경술(庚戌)",
+      "month": "병술(丙戌)",
+      "day": "신미(辛未)",
+      "source": "https://saju.teamcat.app/celebrities/정의선"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/정의선"
+    ]
+  },
+  "cho_yang_ho": {
+    "id": "cho_yang_ho",
+    "category": "businessperson",
+    "name": "조양호",
+    "birth_date": "1949-03-08",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "대한민국",
+    "birth_information_note": "공개 인물 데이터에 1949년 3월 8일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "한진그룹 전 회장(작고)",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "기축(己丑)",
+      "month": "정묘(丁卯)",
+      "day": "정유(丁酉)",
+      "source": "https://saju.teamcat.app/celebrities/조양호"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/조양호"
+    ]
+  },
+  "hong_ra_hee": {
+    "id": "hong_ra_hee",
+    "category": "businessperson",
+    "name": "홍라희",
+    "birth_date": "1945-07-15",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "대한민국",
+    "birth_information_note": "공개 인물 데이터에 1945년 7월 15일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "전 삼성미술관 리움 관장",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "을유(乙酉)",
+      "month": "계미(癸未)",
+      "day": "을유(乙酉)",
+      "source": "https://saju.teamcat.app/celebrities/홍라희"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/홍라희"
+    ]
+  },
+  "chung_mong_kyu": {
+    "id": "chung_mong_kyu",
+    "category": "businessperson",
+    "name": "정몽규",
+    "birth_date": "1962-01-14",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "대한민국",
+    "birth_information_note": "공개 인물 데이터에 1962년 1월 14일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "HDC그룹 회장",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "신축(辛丑)",
+      "month": "신축(辛丑)",
+      "day": "임자(壬子)",
+      "source": "https://saju.teamcat.app/celebrities/정몽규"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/정몽규"
+    ]
+  },
+  "lee_myung_bak": {
+    "id": "lee_myung_bak",
+    "category": "politician",
+    "name": "이명박",
+    "birth_date": "1941-12-19",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "일본 오사카",
+    "birth_information_note": "공개 인물 데이터에 1941년 12월 19일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 제17대 대통령(전직)",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "신사(辛巳)",
+      "month": "경자(庚子)",
+      "day": "신축(辛丑)",
+      "source": "https://saju.teamcat.app/celebrities/이명박"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/이명박"
+    ]
+  },
+  "woo_sang_ho": {
+    "id": "woo_sang_ho",
+    "category": "politician",
+    "name": "우상호",
+    "birth_date": "1962-12-12",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "강원도 철원",
+    "birth_information_note": "공개 인물 데이터에 1962년 12월 12일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 정치인",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "임인(壬寅)",
+      "month": "임자(壬子)",
+      "day": "갑신(甲申)",
+      "source": "https://saju.teamcat.app/celebrities/우상호"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/우상호"
+    ]
+  },
+  "yoo_jae_suk": {
+    "id": "yoo_jae_suk",
+    "category": "entertainer",
+    "name": "유재석",
+    "birth_date": "1972-08-14",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "서울",
+    "birth_information_note": "공개 인물 데이터에 1972년 8월 14일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "방송인·희극인",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "임자(壬子)",
+      "month": "무신(戊申)",
+      "day": "정축(丁丑)",
+      "source": "https://saju.teamcat.app/celebrities/유재석"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/유재석"
+    ]
+  },
+  "son_heung_min": {
+    "id": "son_heung_min",
+    "category": "athlete",
+    "name": "손흥민",
+    "birth_date": "1992-07-08",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "강원도 춘천",
+    "birth_information_note": "공개 인물 데이터에 1992년 7월 8일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 축구 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "임신(壬申)",
+      "month": "정미(丁未)",
+      "day": "을유(乙酉)",
+      "source": "https://saju.teamcat.app/celebrities/손흥민"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/손흥민"
+    ]
+  },
+  "lee_hyo_ri": {
+    "id": "lee_hyo_ri",
+    "category": "entertainer",
+    "name": "이효리",
+    "birth_date": "1979-02-19",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "충청북도 청원",
+    "birth_information_note": "공개 인물 데이터에 1979년 2월 19일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "가수·방송인",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "기미(己未)",
+      "month": "병인(丙寅)",
+      "day": "정사(丁巳)",
+      "source": "https://saju.teamcat.app/celebrities/이효리"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/이효리"
+    ]
+  },
+  "jeon_do_yeon": {
+    "id": "jeon_do_yeon",
+    "category": "entertainer",
+    "name": "전도연",
+    "birth_date": "1973-02-11",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "서울",
+    "birth_information_note": "공개 인물 데이터에 1973년 2월 11일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "계축(癸丑)",
+      "month": "갑인(甲寅)",
+      "day": "무인(戊寅)",
+      "source": "https://saju.teamcat.app/celebrities/전도연"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/전도연"
+    ]
+  },
+  "lee_kang_in": {
+    "id": "lee_kang_in",
+    "category": "athlete",
+    "name": "이강인",
+    "birth_date": "2001-02-19",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "인천",
+    "birth_information_note": "공개 인물 데이터에 2001년 2월 19일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 축구 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "신사(辛巳)",
+      "month": "경인(庚寅)",
+      "day": "계축(癸丑)",
+      "source": "https://saju.teamcat.app/celebrities/이강인"
+    },
+    "sources": [
+      "https://saju.teamcat.app/celebrities/이강인"
+    ]
   }
 }
