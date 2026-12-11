@@ -1,5 +1,9 @@
 name: Blogger 사주 글 주간 예약 발행
 
+concurrency:
+  group: blogger-publisher
+  cancel-in-progress: false
+
 on:
   schedule:
     # 매주 금요일 09:00 한국시간(UTC 00:00)에 다음 주 14편 예약
@@ -48,5 +52,5 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           POST_MODE: ${{ github.event.inputs.post_mode || 'celebrity' }}
           PERSON_ID: ${{ github.event.inputs.person_id || '' }}
-          POST_BATCH_MODE: "weekly"
+          POST_BATCH_MODE: ${{ github.event_name == 'schedule' && 'weekly' || 'until_next_sunday' }}
         run: python scripts/post_to_blogger.py
