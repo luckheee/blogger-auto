@@ -119,7 +119,7 @@ def generate_celebrity_post(person: dict) -> dict:
 3. 오행 분석: 제공된 세 기둥의 천간·지지와 지장간을 구분. 원국의 여섯 글자만 단순 집계해 최종 오행 강약·용신을 단정하지 말 것.
 4. 십성 분석: 일간을 기준으로 각 천간과 지장간의 십성을 계산해 설명. 자신 없거나 계산 근거가 없는 항목은 만들어내지 말 것.
 5. 12운성 분석: 일간 기준으로 년지·월지·일지의 12운성을 설명. 확신할 수 없으면 생략하고 근거 부족을 명시.
-6. 형·충·파·해·합: 위에 제공된 계산 결과를 표로 정리해 본문에 반드시 표시. 년지·월지·일지 중 어떤 지지 사이의 관계인지 쓰고, 육합·삼합·방합을 구분. 계산 결과가 없음이면 관계 없음이라고 명시. 제공 결과에 없는 관계를 새로 만들어내지 말 것.
+6. 형·충·파·해·합: 계산 결과에 실제로 존재하는 관계만 별도 소제목으로 다룬다. 관계가 하나도 없으면 이 섹션 자체를 만들지 않는다. 관계가 있으면 해당 지지와 관계명을 정확히 밝히고, 전통 명리학에서 그 관계에 부여하는 상징적 특징을 구체적으로 풀어 쓴다. 예를 들어 진진자형이 있으면 "진진자형이 있어 전통 명리학에서는 …한 경향으로 해석하기도 한다"처럼 원국과 해석을 연결한다. 실제 인물의 성격·행동·정신건강을 사실처럼 판정하지 말고 가능성·상징 해석으로 표현한다. 계산 결과에 없는 관계는 추가하지 않는다.
 7. 현재 활동과 사주 원국 비교: 먼저 현재 직업·역할의 객관적 사실을 정리한 뒤, 원국의 확인된 구성과 전통 명리학 상징을 비교. 실제 직업적 성공의 원인이 사주라고 주장하거나 인물의 성격·능력·건강·정치적 성향을 사주로 판정하지 말 것. 유사점은 해석적 관찰로만 표현.
 8. 종합 해석: 확인된 원국에 한정해 균형 있게 설명.
 9. 자료 및 참고: 아래 링크를 본문 하단에 표시.
@@ -144,15 +144,15 @@ def generate_celebrity_post(person: dict) -> dict:
         raise ValueError("Gemini가 제목 또는 본문을 생성하지 못했습니다.")
     if "현재 활동과 사주 원국 비교" not in data["html_body"]:
         raise ValueError("필수 섹션 '현재 활동과 사주 원국 비교'가 누락되어 발행을 중단합니다.")
-    relation_rows = "".join(
-        f"<tr><td>{line}</td></tr>" for line in branch_relations.splitlines()
-    )
-    data["html_body"] += (
-        "<h2>원국 지지의 형·충·파·해·합</h2>"
-        "<p>년지·월지·일지 사이에서 확인되는 관계를 정리했습니다. "
-        "해당 관계가 없으면 없다고 표시합니다.</p>"
-        "<table><tbody>" + relation_rows + "</tbody></table>"
-    )
+    if branch_relations.strip():
+        relation_rows = "".join(
+            f"<tr><td>{line}</td></tr>" for line in branch_relations.splitlines()
+        )
+        if "원국 지지의 형·충·파·해·합" not in data["html_body"]:
+            data["html_body"] += (
+                "<h2>원국 지지의 형·충·파·해·합</h2>"
+                "<table><tbody>" + relation_rows + "</tbody></table>"
+            )
     source_items = []
     for url in dict.fromkeys(sources + role_sources + ([chart_source] if chart_source else [])):
         source_items.append(f'<li><a href="{url}" target="_blank" rel="noopener">{url}</a></li>')
