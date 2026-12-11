@@ -113,6 +113,24 @@ def build_html(body: str, image: dict | None, person: dict | None = None) -> str
     return img_html + body
 
 
+def delete_existing_post_by_url(access_token: str, target_url: str) -> None:
+    if not target_url:
+        return
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    list_url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {"access_token": access_token, "maxResults": 500, "status": ["LIVE", "SCHEDULED", "DRAFT"]}
+    resp = requests.get(list_url, params=params, timeout=30)
+    resp.raise_for_status()
+    for old in resp.json().get("items", []):
+        if old.get("url") == target_url:
+            post_id = old["id"]
+            delete_url = f"{list_url}/{post_id}"
+            deleted = requests.delete(delete_url, params={"access_token": access_token}, timeout=30)
+            deleted.raise_for_status()
+            print(f"기존 테스트 글 삭제 완료: {target_url}")
+            return
+    print(f"삭제 대상 글을 찾지 못함(새 글 발행은 계속): {target_url}")
+
 def create_blogger_post(access_token: str, title: str, content: str, labels: list[str] | None = None) -> dict:
     """
     Blogger에 먼저 초안으로 저장한 뒤, 예약 시간이 지정된 경우 publish API로 예약한다.
@@ -181,7 +199,7 @@ def main():
     image = fetch_image(post.get("image_query", post["title"])) if not person else None
     html = build_html(post["html_body"], image, person)
     access_token = get_access_token()
-    result = create_blogger_post(access_token, post["title"], html, labels)
+    delete_existing_post_by_url(access_token, os.environ.get("DELETE_POST_URL", ""))\n    result = create_blogger_post(access_token, post["title"], html, labels)
     print("발행 완료:", result.get("url", result))
     print("적용 라벨:", labels)
 
