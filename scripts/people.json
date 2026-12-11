@@ -165,7 +165,11 @@
     },
     "sources": [
       "https://saju.teamcat.app/celebrities/최태원"
-    ]
+    ],
+    "photo_url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Chey_Tae-won_20241217.jpg",
+    "photo_source": "https://commons.wikimedia.org/wiki/File:Chey_Tae-won_20241217.jpg",
+    "photo_credit": "대한민국 국회",
+    "photo_license": "공공누리 제1유형(KOGL Type 1, 출처 표시)"
   },
   "koo_bon_moo": {
     "id": "koo_bon_moo",
