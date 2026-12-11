@@ -357,7 +357,7 @@ PHOTO_CACHE: dict[str, dict | None] = {}
 
 
 def resolve_person_photo(person: dict) -> dict | None:
-    """위키백과 문서의 대표 이미지를 조회한다. 없으면 사진 없이 진행한다."""
+    """위키백과 문서의 대표 이미지를 조회한다. 429는 대기 후 재시도한다."""
     if person.get("photo_url"):
         return {"url": person["photo_url"], "source": person.get("photo_source", "")}
     cache_key = person.get("id") or person.get("name", "")
@@ -368,34 +368,47 @@ def resolve_person_photo(person: dict) -> dict | None:
     for language in ("ko", "en"):
         endpoint = f"https://{language}.wikipedia.org/w/api.php"
         for title in person_name_aliases(person):
-            try:
-                response = requests.get(
-                    endpoint,
-                    params={
-                        "action": "query",
-                        "format": "json",
-                        "prop": "pageimages|info",
-                        "inprop": "url",
-                        "piprop": "original",
-                        "pithumbsize": 1200,
-                        "titles": title,
-                    },
-                    headers=headers,
-                    timeout=8,
-                )
-                response.raise_for_status()
-                pages = response.json().get("query", {}).get("pages", {})
-                for page in pages.values():
-                    image_data = page.get("original") or page.get("thumbnail")
-                    image_url = image_data.get("source") if image_data else None
-                    source_url = page.get("fullurl")
-                    if image_url and image_url.startswith("https://") and source_url:
-                        result = {"url": image_url, "source": source_url}
-                        PHOTO_CACHE[cache_key] = result
-                        print(f"인물 사진 URL 확인: {person.get('name')} ({language} Wikipedia)")
-                        return result
-            except (requests.RequestException, ValueError) as exc:
-                print(f"사진 검색 실패(계속 진행): {person.get('name')} / {language} / {exc}", file=sys.stderr)
+            for attempt in range(3):
+                try:
+                    response = requests.get(
+                        endpoint,
+                        params={
+                            "action": "query",
+                            "format": "json",
+                            "prop": "pageimages|info",
+                            "inprop": "url",
+                            "piprop": "original",
+                            "pithumbsize": 1200,
+                            "titles": title,
+                        },
+                        headers=headers,
+                        timeout=8,
+                    )
+                    if response.status_code == 429:
+                        retry_after = response.headers.get("Retry-After")
+                        try:
+                            wait_seconds = int(retry_after) if retry_after else 5 * (attempt + 1)
+                        except ValueError:
+                            wait_seconds = 5 * (attempt + 1)
+                        wait_seconds = min(max(wait_seconds, 3), 15)
+                        print(f"Wikipedia 429 제한: {person.get('name')} / {language} / {wait_seconds}초 대기")
+                        time.sleep(wait_seconds)
+                        continue
+                    response.raise_for_status()
+                    pages = response.json().get("query", {}).get("pages", {})
+                    for page in pages.values():
+                        image_data = page.get("original") or page.get("thumbnail")
+                        image_url = image_data.get("source") if image_data else None
+                        source_url = page.get("fullurl")
+                        if image_url and image_url.startswith("https://") and source_url:
+                            result = {"url": image_url, "source": source_url}
+                            PHOTO_CACHE[cache_key] = result
+                            print(f"인물 사진 URL 확인: {person.get('name')} ({language} Wikipedia)")
+                            return result
+                    break
+                except (requests.RequestException, ValueError) as exc:
+                    print(f"사진 검색 실패(계속 진행): {person.get('name')} / {language} / {exc}", file=sys.stderr)
+                    break
 
     PHOTO_CACHE[cache_key] = None
     print(f"위키백과 대표 사진 없음: {person.get('name')}")
@@ -640,6 +653,7 @@ def repair_scheduled_post_photos(access_token: str) -> None:
         photo = resolve_person_photo(person)
         if not photo:
             skipped += 1
+            time.sleep(2)
             continue
         person_for_html = dict(person)
         person_for_html["photo_url"] = photo["url"]
