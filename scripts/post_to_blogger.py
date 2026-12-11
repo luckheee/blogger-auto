@@ -76,6 +76,96 @@ def find_already_used_person_ids(access_token: str, people: dict) -> set[str]:
     return used
 
 
+def remove_duplicate_scheduled_people(access_token: str, people: dict) -> int:
+    """예약 글 중 같은 인물 또는 같은 발행 시각이 겹치면 가장 먼저 등록된 글만 남긴다."""
+    from zoneinfo import ZoneInfo
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    base_url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {"access_token": access_token, "maxResults": 500, "status": ["SCHEDULED"]}
+    posts = []
+    page_token = None
+    while True:
+        query = dict(params)
+        if page_token:
+            query["pageToken"] = page_token
+        response = requests.get(base_url, params=query, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        posts.extend(data.get("items", []))
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+
+    kst = ZoneInfo("Asia/Seoul")
+    matched_posts = []
+    for post in posts:
+        blob = (post.get("title", "") + "\\n" + post.get("content", "")).casefold()
+        matched_id = None
+        for person_id, person in people.items():
+            if any(alias.casefold() in blob for alias in person_name_aliases(person)):
+                matched_id = person_id
+                break
+        published = post.get("published")
+        try:
+            scheduled_at = datetime.datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(kst)
+            slot_key = scheduled_at.strftime("%Y-%m-%d %H:%M")
+        except (AttributeError, ValueError):
+            slot_key = None
+        if matched_id:
+            matched_posts.append((post, matched_id, slot_key))
+
+    matched_posts.sort(key=lambda item: (item[2] or "9999-99-99 99:99", item[0].get("id", "")))
+    seen_people = set()
+    seen_slots = set()
+    deleted = 0
+    for post, person_id, slot_key in matched_posts:
+        duplicate_person = person_id in seen_people
+        duplicate_slot = bool(slot_key and slot_key in seen_slots)
+        if duplicate_person or duplicate_slot:
+            delete_url = f"{base_url}/{post['id']}"
+            response = requests.delete(delete_url, params={"access_token": access_token}, timeout=30)
+            response.raise_for_status()
+            deleted += 1
+            print(f"중복 예약 삭제: {post.get('title')} / 인물중복={duplicate_person} / 시간중복={duplicate_slot}")
+            continue
+        seen_people.add(person_id)
+        if slot_key:
+            seen_slots.add(slot_key)
+    print(f"기존 예약 중복 정리: 확인 {len(matched_posts)}건 / 삭제 {deleted}건")
+    return deleted
+
+
+def find_reserved_publish_times(access_token: str) -> set[str]:
+    """이미 예약된 발행 시각을 KST 기준으로 반환한다."""
+    from zoneinfo import ZoneInfo
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {"access_token": access_token, "maxResults": 500, "status": ["SCHEDULED"]}
+    reserved = set()
+    page_token = None
+    kst = ZoneInfo("Asia/Seoul")
+    while True:
+        query = dict(params)
+        if page_token:
+            query["pageToken"] = page_token
+        response = requests.get(url, params=query, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        for post in data.get("items", []):
+            published = post.get("published")
+            if not published:
+                continue
+            try:
+                scheduled_at = datetime.datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(kst)
+                reserved.add(scheduled_at.strftime("%Y-%m-%d %H:%M"))
+            except ValueError:
+                continue
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+    return reserved
+
+
 def choose_random_person(excluded_ids: set[str] | None = None) -> dict:
     people = load_all_people()
     excluded_ids = excluded_ids or set()
@@ -543,7 +633,17 @@ def main():
         else:
             slots = next_week_publish_times()
         all_people = load_all_people()
+        remove_duplicate_scheduled_people(access_token, all_people)
         used_ids = find_already_used_person_ids(access_token, all_people)
+        reserved_slots = find_reserved_publish_times(access_token)
+        slots = [
+            slot for slot in slots
+            if slot.strftime("%Y-%m-%d %H:%M") not in reserved_slots
+        ]
+        print(f"기존 예약 시각을 제외한 신규 예약 대상: {len(slots)}개")
+        if not slots:
+            print("새로 예약할 발행 시각이 없습니다. 기존 예약을 유지합니다.")
+            return
         # 이번 예약 실행에서 이미 선택한 인물도 즉시 제외한다.
         eligible_count = sum(
             1 for p in all_people.values()
