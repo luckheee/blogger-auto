@@ -131,7 +131,7 @@ def build_astrology_labels(person: dict) -> list[str]:
     category_label = {
         "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인"
     }.get(person.get("category"))
-    labels = ["유명인사주"]
+    labels = []
     if category_label:
         labels.append(category_label)
     if person.get("name"):
@@ -143,7 +143,6 @@ def build_astrology_labels(person: dict) -> list[str]:
     day_stem, day_branch = parsed[2]
     labels.extend([
         STEM_KOREAN_CHAR[day_stem] + BRANCH_KOREAN_CHAR[day_branch] + "일주",
-        STEM_KOREAN[day_stem] + "일간",
     ])
 
     # 대표 오행·십성만 선택한다. 세부 분포 전체를 태그로 나열하지 않는다.
