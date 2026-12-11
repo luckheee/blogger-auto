@@ -344,21 +344,37 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
     print("예약 발행 설정 완료:", result.get("published", publish_at.isoformat()))
     return result
 
-def next_six_publish_times() -> list[datetime.datetime]:
+def publish_times_until_sunday() -> list[datetime.datetime]:
+    """현재 시점부터 이번 주 일요일 19시까지 남은 발행 시간을 계산한다."""
     from zoneinfo import ZoneInfo
     kst = ZoneInfo("Asia/Seoul")
     now = datetime.datetime.now(kst)
+    last_day = now.date() + datetime.timedelta(days=6 - now.weekday())
     slots = []
     day = now.date()
-    while len(slots) < 6:
+    while day <= last_day:
         for hour in (9, 19):
             candidate = datetime.datetime.combine(day, datetime.time(hour, 0), tzinfo=kst)
             if candidate > now:
                 slots.append(candidate)
-                if len(slots) == 6:
-                    break
         day += datetime.timedelta(days=1)
     return slots
+
+
+def next_week_publish_times() -> list[datetime.datetime]:
+    """매주 금요일 실행 시 다음 주 월요일부터 일요일까지 14개 발행 시간을 계산한다."""
+    from zoneinfo import ZoneInfo
+    kst = ZoneInfo("Asia/Seoul")
+    now = datetime.datetime.now(kst)
+    first_day = now.date() + datetime.timedelta(days=7 - now.weekday())
+    slots = []
+    for offset in range(7):
+        day = first_day + datetime.timedelta(days=offset)
+        for hour in (9, 19):
+            slots.append(datetime.datetime.combine(day, datetime.time(hour, 0), tzinfo=kst))
+    return slots
+
+
 
 
 def create_celebrity_post_for_schedule(access_token: str, person: dict, publish_at: datetime.datetime) -> None:
@@ -461,8 +477,14 @@ def main():
     if os.environ.get("POST_BATCH_MODE", "").lower() == "repair_labels":
         repair_existing_post_labels(access_token)
         return
-    if os.environ.get("POST_BATCH_MODE", "").lower() == "six":
-        slots = next_six_publish_times()
+    batch_mode = os.environ.get("POST_BATCH_MODE", "").lower()
+    if batch_mode in ("six", "until_sunday", "weekly"):
+        if batch_mode == "six":
+            slots = next_six_publish_times()
+        elif batch_mode == "until_sunday":
+            slots = publish_times_until_sunday()
+        else:
+            slots = next_week_publish_times()
         previous_id = None
         for publish_at in slots:
             person = choose_random_person()
@@ -478,7 +500,7 @@ def main():
                     person = random.SystemRandom().choice(alternatives)
             previous_id = person.get("id")
             create_celebrity_post_for_schedule(access_token, person, publish_at)
-        print("3일치 예약 준비 완료: 6편")
+        print(f"예약 준비 완료: {len(slots)}편 / 모드={batch_mode}")
         return
 
     person = None
