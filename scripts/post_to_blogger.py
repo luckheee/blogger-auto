@@ -53,6 +53,92 @@ def choose_random_person() -> dict:
     return person
 
 
+
+# 사주 원국에서 비교·검색용 Blogger 라벨을 결정적으로 생성한다.
+STEM_ELEMENT = {
+    "甲": "목", "乙": "목", "丙": "화", "丁": "화",
+    "戊": "토", "己": "토", "庚": "금", "辛": "금",
+    "壬": "수", "癸": "수",
+}
+STEM_POLARITY = {
+    "甲": "양", "丙": "양", "戊": "양", "庚": "양", "壬": "양",
+    "乙": "음", "丁": "음", "己": "음", "辛": "음", "癸": "음",
+}
+BRANCH_HIDDEN_STEMS = {
+    "子": ["癸"], "丑": ["己", "癸", "辛"], "寅": ["甲", "丙", "戊"],
+    "卯": ["乙"], "辰": ["戊", "乙", "癸"], "巳": ["丙", "戊", "庚"],
+    "午": ["丁", "己"], "未": ["己", "丁", "乙"], "申": ["庚", "壬", "戊"],
+    "酉": ["辛"], "戌": ["戊", "辛", "丁"], "亥": ["壬", "甲"],
+}
+# 일간별 12운성. 각 행의 순서는 子丑寅卯辰巳午未申酉戌亥.
+TWELVE_STAGE = {
+    "甲": ["목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절", "태", "양", "장생"],
+    "乙": ["병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태", "절", "묘", "사"],
+    "丙": ["태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절"],
+    "丁": ["절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태"],
+    "戊": ["태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절"],
+    "己": ["절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태"],
+    "庚": ["사", "묘", "절", "태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병"],
+    "辛": ["장생", "양", "태", "절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕"],
+    "壬": ["제왕", "쇠", "병", "사", "묘", "절", "태", "양", "장생", "목욕", "관대", "건록"],
+    "癸": ["건록", "관대", "목욕", "장생", "양", "태", "절", "묘", "사", "병", "쇠", "제왕"],
+}
+BRANCH_ORDER = "子丑寅卯辰巳午未申酉戌亥"
+
+
+def ten_god(day_stem: str, other_stem: str) -> str:
+    day_element = STEM_ELEMENT[day_stem]
+    other_element = STEM_ELEMENT[other_stem]
+    same_polarity = STEM_POLARITY[day_stem] == STEM_POLARITY[other_stem]
+    generates = {"목": "화", "화": "토", "토": "금", "금": "수", "수": "목"}
+    controls = {"목": "토", "토": "수", "수": "화", "화": "금", "금": "목"}
+    if day_element == other_element:
+        return "비견" if same_polarity else "겁재"
+    if generates[day_element] == other_element:
+        return "식신" if same_polarity else "상관"
+    if controls[day_element] == other_element:
+        return "편재" if same_polarity else "정재"
+    if controls[other_element] == day_element:
+        return "편관" if same_polarity else "정관"
+    return "편인" if same_polarity else "정인"
+
+
+def pillar_chars(value: str) -> tuple[str, str]:
+    # 입력 형식 예: 임진(壬辰) 또는 壬辰
+    import re
+    match = re.search(r"([甲乙丙丁戊己庚辛壬癸])([子丑寅卯辰巳午未申酉戌亥])", value)
+    if not match:
+        raise ValueError(f"명식 기둥을 해석할 수 없습니다: {value}")
+    return match.group(1), match.group(2)
+
+
+def build_astrology_labels(person: dict) -> list[str]:
+    chart = person.get("chart") or {}
+    pillars = [chart.get(k) for k in ("year", "month", "day")]
+    if not all(pillars):
+        return ["유명인사주", "명리학", person.get("name", "")]
+    parsed = [pillar_chars(value) for value in pillars]
+    day_stem, day_branch = parsed[2]
+    labels = ["유명인사주", "명리학", "오행", "십성", "12운성"]
+    category_label = {
+        "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인"
+    }.get(person.get("category"))
+    if category_label:
+        labels.append(category_label)
+    if person.get("name"):
+        labels.append(person["name"])
+    labels.extend([day_stem + day_branch + "일주", STEM_ELEMENT[day_stem] + "일간", STEM_ELEMENT[day_stem] + "오행"])
+    ten_gods = set()
+    for stem, branch in parsed:
+        ten_gods.add(ten_god(day_stem, stem))
+        ten_gods.update(ten_god(day_stem, hidden) for hidden in BRANCH_HIDDEN_STEMS[branch])
+    labels.extend(sorted(ten_gods))
+    for position, (stem, branch) in zip(("년지", "월지", "일지"), parsed):
+        stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(branch)]
+        labels.extend([stage, position + stage])
+    # 중복 제거 및 Blogger 라벨의 빈 값 제거
+    return list(dict.fromkeys(label for label in labels if label))
+
 def get_access_token() -> str:
     resp = requests.post(TOKEN_URL, data={
         "client_id": os.environ["GOOGLE_CLIENT_ID"],
@@ -218,7 +304,7 @@ def main():
         person = load_person(person_id) if person_id else choose_random_person()
         print(f"유명인 사주 콘텐츠 생성: {person['name']}")
         post = generate_celebrity_post(person)
-        labels = post.get("labels", [])
+        labels = build_astrology_labels(person)
     elif mode == "general":
         topic = pick_todays_topic()
         print(f"오늘의 일반 주제: {topic}")
