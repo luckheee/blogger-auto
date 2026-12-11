@@ -49,5 +49,5 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           POST_MODE: ${{ github.event.inputs.post_mode || 'celebrity' }}
           PERSON_ID: ${{ github.event.inputs.person_id || 'pomnyun' }}
-          SCHEDULE_HOURS_FROM_NOW: "0.1"
+          SCHEDULE_HOURS_FROM_NOW: "0.1"\n          DELETE_POST_URL: "https://illuminatedway.blogspot.com/2026/12/blog-post_10.html"
         run: python scripts/post_to_blogger.py
