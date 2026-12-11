@@ -353,15 +353,68 @@ def fetch_image(query: str) -> dict | None:
 #       raise NotImplementedError
 #
 # ============================================================================
+PHOTO_CACHE: dict[str, dict | None] = {}
+
+
+def resolve_person_photo(person: dict) -> dict | None:
+    """위키백과 문서의 대표 이미지를 조회한다. 없으면 사진 없이 진행한다."""
+    if person.get("photo_url"):
+        return {"url": person["photo_url"], "source": person.get("photo_source", "")}
+    cache_key = person.get("id") or person.get("name", "")
+    if cache_key in PHOTO_CACHE:
+        return PHOTO_CACHE[cache_key]
+
+    headers = {"User-Agent": "BloggerSajuPublisher/1.0 (public-figure image lookup)"}
+    for language in ("ko", "en"):
+        endpoint = f"https://{language}.wikipedia.org/w/api.php"
+        for title in person_name_aliases(person):
+            try:
+                response = requests.get(
+                    endpoint,
+                    params={
+                        "action": "query",
+                        "format": "json",
+                        "prop": "pageimages|info",
+                        "inprop": "url",
+                        "piprop": "original",
+                        "pithumbsize": 1200,
+                        "titles": title,
+                    },
+                    headers=headers,
+                    timeout=20,
+                )
+                response.raise_for_status()
+                pages = response.json().get("query", {}).get("pages", {})
+                for page in pages.values():
+                    image_data = page.get("original") or page.get("thumbnail")
+                    image_url = image_data.get("source") if image_data else None
+                    source_url = page.get("fullurl")
+                    if image_url and image_url.startswith("https://") and source_url:
+                        result = {"url": image_url, "source": source_url}
+                        PHOTO_CACHE[cache_key] = result
+                        print(f"인물 사진 URL 확인: {person.get('name')} ({language} Wikipedia)")
+                        return result
+            except (requests.RequestException, ValueError) as exc:
+                print(f"사진 검색 실패(계속 진행): {person.get('name')} / {language} / {exc}", file=sys.stderr)
+
+    PHOTO_CACHE[cache_key] = None
+    print(f"위키백과 대표 사진 없음: {person.get('name')}")
+    return None
+
+
 def build_html(body: str, image: dict | None, person: dict | None = None) -> str:
-    # 유명인 글은 people.json에 지정된 이미지 URL을 그대로 사용한다.
+    # 유명인 사진은 people.json의 지정 URL 또는 위키백과 대표 이미지 URL을 사용한다.
     if person and person.get("photo_url"):
+        source_url = person.get("photo_source", "")
+        source_html = (
+            f'<figcaption style="font-size:12px;color:#777;">사진 출처 페이지: '
+            f'<a href="{source_url}" target="_blank" rel="noopener">원본 문서</a></figcaption>'
+            if source_url else ""
+        )
         return (
-            f'<figure><img src="{person["photo_url"]}" alt="{person["name"]} 프로필 사진" '
-            f'style="max-width:100%;height:auto;" />'
-            f'<figcaption style="font-size:12px;color:#777;">사진 출처: '
-            f'<a href="{person.get("photo_source", "")}" target="_blank" rel="noopener">공식 홈페이지</a>'
-            f'</figcaption></figure>' + body
+            f'<figure><img src="{person["photo_url"]}" alt="{person["name"]} 사진" '
+            f'style="max-width:100%;height:auto;" loading="lazy" />'
+            f'{source_html}</figure>' + body
         )
     if not image:
         return body
@@ -529,11 +582,87 @@ def create_celebrity_post_for_schedule(access_token: str, person: dict, publish_
     generated_text = (post.get("title", "") + "\\n" + post.get("html_body", "")).casefold()
     if not any(alias.casefold() in generated_text for alias in person_name_aliases(person)):
         raise ValueError(f"생성된 글에서 대상 인물 '{person['name']}'을 확인할 수 없어 발행을 중단합니다.")
-    html = f"<!-- blogger-auto-person-id:{person['id']} -->" + build_html(post["html_body"], None, person)
+    person_for_html = dict(person)
+    photo = resolve_person_photo(person)
+    if photo:
+        person_for_html["photo_url"] = photo["url"]
+        person_for_html["photo_source"] = photo["source"]
+    html = f"<!-- blogger-auto-person-id:{person['id']} -->" + build_html(post["html_body"], None, person_for_html)
     labels = build_astrology_labels(person)
     result = create_blogger_post(access_token, post["title"], html, labels, publish_at=publish_at)
     print("예약 등록 완료:", result.get("url", result))
     print("적용 라벨:", labels)
+
+
+def repair_scheduled_post_photos(access_token: str) -> None:
+    """이미 예약된 글에 사진과 인물 ID 메타데이터를 보완한다. 글을 삭제하거나 발행시각을 바꾸지 않는다."""
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    base_url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {"access_token": access_token, "maxResults": 500, "status": ["SCHEDULED"]}
+    with open(PEOPLE_PATH, "r", encoding="utf-8") as f:
+        people = json.load(f)
+
+    posts = []
+    page_token = None
+    while True:
+        query = dict(params)
+        if page_token:
+            query["pageToken"] = page_token
+        response = requests.get(base_url, params=query, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        posts.extend(data.get("items", []))
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+
+    updated = 0
+    skipped = 0
+    for post in posts:
+        content = post.get("content", "")
+        if "<img" in content.casefold():
+            skipped += 1
+            continue
+        title = post.get("title", "").casefold()
+        matched = []
+        for person in people.values():
+            marker = f"blogger-auto-person-id:{person.get('id', '')}".casefold()
+            if marker in content.casefold() or any(
+                alias.casefold() in title for alias in person_name_aliases(person)
+            ):
+                matched.append(person)
+        if len(matched) != 1:
+            print(f"사진 보완 건너뜀(인물 식별 불명확): {post.get('title')}")
+            skipped += 1
+            continue
+
+        person = matched[0]
+        photo = resolve_person_photo(person)
+        if not photo:
+            skipped += 1
+            continue
+        person_for_html = dict(person)
+        person_for_html["photo_url"] = photo["url"]
+        person_for_html["photo_source"] = photo["source"]
+        figure_html = build_html("", None, person_for_html)
+        marker = f"<!-- blogger-auto-person-id:{person['id']} -->"
+        new_content = marker + figure_html + content
+        post_id = post.get("id")
+        patch_url = f"{base_url}/{post_id}"
+        patch = requests.patch(
+            patch_url,
+            params={"access_token": access_token},
+            json={"content": new_content},
+            timeout=45,
+        )
+        if patch.status_code >= 300:
+            print(f"사진 보완 실패: {post.get('title')} / {patch.status_code} {patch.text}", file=sys.stderr)
+            patch.raise_for_status()
+        updated += 1
+        print(f"예약 글 사진 보완 완료: {post.get('title')}")
+        time.sleep(2)
+
+    print(f"예약 글 사진 보완 결과: 업데이트 {updated}건 / 건너뜀 {skipped}건 / 전체 {len(posts)}건")
 
 
 def repair_existing_post_labels(access_token: str) -> None:
@@ -625,6 +754,9 @@ def main():
     access_token = get_access_token()
     if os.environ.get("POST_BATCH_MODE", "").lower() == "repair_labels":
         repair_existing_post_labels(access_token)
+        return
+    if os.environ.get("POST_BATCH_MODE", "").lower() == "repair_photos":
+        repair_scheduled_post_photos(access_token)
         return
     batch_mode = os.environ.get("POST_BATCH_MODE", "").lower()
     if batch_mode in ("six", "until_next_sunday", "weekly"):
