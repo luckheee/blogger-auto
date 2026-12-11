@@ -8,6 +8,7 @@ import json
 import datetime
 import random
 import time
+import re
 import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -628,7 +629,7 @@ def create_celebrity_post_for_schedule(access_token: str, person: dict, publish_
 
 
 def repair_scheduled_post_photos(access_token: str) -> None:
-    """이미 예약된 글에 사진과 인물 ID 메타데이터를 보완한다. 글을 삭제하거나 발행시각을 바꾸지 않는다."""
+    """예약글의 기존 인물 사진을 재검증하고, 상업적 이용 허용 사진만 남긴다."""
     blog_id = os.environ["BLOGGER_BLOG_ID"]
     base_url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
     params = {"access_token": access_token, "maxResults": 500, "status": ["SCHEDULED"]}
@@ -653,9 +654,6 @@ def repair_scheduled_post_photos(access_token: str) -> None:
     skipped = 0
     for post in posts:
         content = post.get("content", "")
-        if "<img" in content.casefold():
-            skipped += 1
-            continue
         title = post.get("title", "").casefold()
         matched = []
         for person in people.values():
@@ -665,40 +663,52 @@ def repair_scheduled_post_photos(access_token: str) -> None:
             ):
                 matched.append(person)
         if len(matched) != 1:
-            print(f"사진 보완 건너뜀(인물 식별 불명확): {post.get('title')}")
+            print(f"사진 라이선스 점검 건너뜀(인물 식별 불명확): {post.get('title')}")
             skipped += 1
             continue
 
         person = matched[0]
+        # 자동 생성 사진은 본문 맨 앞의 figure 또는 img 문단에 삽입되므로 해당 블록만 제거한다.
+        cleaned = re.sub(r'^\\s*<figure\\b[^>]*>.*?</figure>\\s*', '', content, count=1, flags=re.I | re.S)
+        cleaned = re.sub(
+            r'^\\s*<p\\b[^>]*>\\s*<img\\b[^>]*>\\s*</p>\\s*(?:<p\\b[^>]*>.*?Unsplash.*?</p>\\s*)?',
+            '', cleaned, count=1, flags=re.I | re.S
+        )
+
         photo = resolve_person_photo(person)
-        if not photo:
+        if photo:
+            person_for_html = dict(person)
+            person_for_html.update({
+                "photo_url": photo["url"], "photo_source": photo["source"],
+                "photo_credit": photo.get("credit", ""), "photo_license": photo.get("license", ""),
+            })
+            figure_html = build_html("", None, person_for_html)
+            marker = f"<!-- blogger-auto-person-id:{person['id']} -->"
+            new_content = marker + figure_html + cleaned
+        else:
+            marker = f"<!-- blogger-auto-person-id:{person['id']} -->"
+            new_content = marker + cleaned
+            if "<img" in content.casefold():
+                print(f"라이선스 확인 불가 사진 제거: {person.get('name')} / {post.get('title')}")
+
+        if new_content == content:
             skipped += 1
-            time.sleep(2)
             continue
-        person_for_html = dict(person)
-        person_for_html["photo_url"] = photo["url"]
-        person_for_html["photo_source"] = photo["source"]
-        person_for_html["photo_credit"] = photo.get("credit", "")
-        person_for_html["photo_license"] = photo.get("license", "")
-        figure_html = build_html("", None, person_for_html)
-        marker = f"<!-- blogger-auto-person-id:{person['id']} -->"
-        new_content = marker + figure_html + content
-        post_id = post.get("id")
-        patch_url = f"{base_url}/{post_id}"
         patch = requests.patch(
-            patch_url,
+            f"{base_url}/{post.get('id')}",
             params={"access_token": access_token},
             json={"content": new_content},
             timeout=45,
         )
         if patch.status_code >= 300:
-            print(f"사진 보완 실패: {post.get('title')} / {patch.status_code} {patch.text}", file=sys.stderr)
+            print(f"사진 라이선스 보정 실패: {post.get('title')} / {patch.status_code} {patch.text}", file=sys.stderr)
             patch.raise_for_status()
         updated += 1
-        print(f"예약 글 사진 보완 완료: {post.get('title')}")
+        print(f"예약 글 사진 라이선스 점검 완료: {post.get('title')} / " +
+              (f"허용 라이선스 적용: {photo.get('license')}" if photo else "검증 가능한 사진 없음"))
         time.sleep(2)
 
-    print(f"예약 글 사진 보완 결과: 업데이트 {updated}건 / 건너뜀 {skipped}건 / 전체 {len(posts)}건")
+    print(f"예약 글 사진 라이선스 점검 결과: 수정 {updated}건 / 건너뜀 {skipped}건 / 전체 {len(posts)}건")
 
 
 def repair_existing_post_labels(access_token: str) -> None:
