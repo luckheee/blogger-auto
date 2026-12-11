@@ -269,7 +269,7 @@ def delete_existing_post_by_url(access_token: str, target_url: str) -> None:
             return
     print(f"삭제 대상 글을 찾지 못함(새 글 발행은 계속): {target_url}")
 
-def create_blogger_post(access_token: str, title: str, content: str, labels: list[str] | None = None) -> dict:
+def create_blogger_post(access_token: str, title: str, content: str, labels: list[str] | None = None, publish_at: datetime.datetime | None = None) -> dict:
     """
     Blogger에 먼저 초안으로 저장한 뒤, 예약 시간이 지정된 경우 publish API로 예약한다.
     SCHEDULE_HOURS_FROM_NOW가 없으면 안전하게 초안 상태로 남긴다.
@@ -310,11 +310,14 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
         return result
 
     schedule_hours = os.environ.get("SCHEDULE_HOURS_FROM_NOW")
-    if not schedule_hours:
+    if publish_at is None and schedule_hours:
+        publish_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=float(schedule_hours))
+    if publish_at is None:
         print(f"초안 저장 완료 (post_id={post_id}). 발행 설정이 없어 초안 상태 유지.")
         return draft
-
-    publish_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=float(schedule_hours))
+    if publish_at.tzinfo is None:
+        publish_at = publish_at.replace(tzinfo=datetime.timezone.utc)
+    publish_at = publish_at.astimezone(datetime.timezone.utc)
     scheduled = requests.post(
         publish_url,
         params={
@@ -331,8 +334,56 @@ def create_blogger_post(access_token: str, title: str, content: str, labels: lis
     print("예약 발행 설정 완료:", result.get("published", publish_at.isoformat()))
     return result
 
+def next_six_publish_times() -> list[datetime.datetime]:
+    from zoneinfo import ZoneInfo
+    kst = ZoneInfo("Asia/Seoul")
+    now = datetime.datetime.now(kst)
+    slots = []
+    day = now.date()
+    while len(slots) < 6:
+        for hour in (9, 19):
+            candidate = datetime.datetime.combine(day, datetime.time(hour, 0), tzinfo=kst)
+            if candidate > now:
+                slots.append(candidate)
+                if len(slots) == 6:
+                    break
+        day += datetime.timedelta(days=1)
+    return slots
+
+
+def create_celebrity_post_for_schedule(access_token: str, person: dict, publish_at: datetime.datetime) -> None:
+    print(f"예약 글 생성: {person['name']} / {publish_at.isoformat()}")
+    post = generate_celebrity_post(person)
+    html = build_html(post["html_body"], None, person)
+    labels = build_astrology_labels(person)
+    result = create_blogger_post(access_token, post["title"], html, labels, publish_at=publish_at)
+    print("예약 등록 완료:", result.get("url", result))
+    print("적용 라벨:", labels)
+
+
 def main():
     mode = os.environ.get("POST_MODE", "celebrity").strip().lower()
+    access_token = get_access_token()
+    if os.environ.get("POST_BATCH_MODE", "").lower() == "six":
+        slots = next_six_publish_times()
+        previous_id = None
+        for publish_at in slots:
+            person = choose_random_person()
+            if person.get("id") == previous_id:
+                with open(PEOPLE_PATH, "r", encoding="utf-8") as f:
+                    all_people = json.load(f)
+                alternatives = [
+                    p for p in all_people.values()
+                    if p.get("chart") and p.get("category") in ("politician", "athlete", "entertainer")
+                    and p.get("id") != previous_id
+                ]
+                if alternatives:
+                    person = random.SystemRandom().choice(alternatives)
+            previous_id = person.get("id")
+            create_celebrity_post_for_schedule(access_token, person, publish_at)
+        print("3일치 예약 준비 완료: 6편")
+        return
+
     person = None
     if mode == "celebrity":
         person_id = os.environ.get("PERSON_ID", "").strip()
@@ -348,13 +399,10 @@ def main():
     else:
         raise ValueError("POST_MODE는 general 또는 celebrity여야 합니다.")
 
-    image = fetch_image(post.get("image_query", post["title"])) if not person else None
-    html = build_html(post["html_body"], image, person)
-    access_token = get_access_token()
+    html = build_html(post["html_body"], None if person else fetch_image(post.get("image_query", post["title"])), person)
     result = create_blogger_post(access_token, post["title"], html, labels)
     print("발행 완료:", result.get("url", result))
     print("적용 라벨:", labels)
-
 
 if __name__ == "__main__":
     main()
