@@ -37,19 +37,57 @@ def load_person(person_id: str) -> dict:
     return people[person_id]
 
 
-def choose_random_person() -> dict:
+def load_all_people() -> dict:
     with open(PEOPLE_PATH, "r", encoding="utf-8") as f:
-        people = json.load(f)
-    categories = {
-        category: [p for p in people.values() if p.get("category") == category and p.get("chart")]
-        for category in ("politician", "athlete", "entertainer", "businessperson")
-    }
-    categories = {key: values for key, values in categories.items() if values}
-    if not categories:
-        raise ValueError("정치인·운동선수·연예인 분야에 발행 가능한 인물이 없습니다.")
-    category = random.SystemRandom().choice(sorted(categories))
-    person = random.SystemRandom().choice(categories[category])
-    print(f"무작위 분야 선택: {category} / 인물: {person['name']}")
+        return json.load(f)
+
+
+def person_name_aliases(person: dict) -> list[str]:
+    names = [person.get("name", "")]
+    if person.get("id") == "iu":
+        names += ["이지은", "아이유"]
+    return [name for name in names if name]
+
+
+def find_already_used_person_ids(access_token: str, people: dict) -> set[str]:
+    """Blogger의 발행·예약·초안 전체를 조회해 이미 등장한 인물을 제외한다."""
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {"access_token": access_token, "maxResults": 500, "status": ["LIVE", "SCHEDULED", "DRAFT"]}
+    used = set()
+    page_token = None
+    while True:
+        query = dict(params)
+        if page_token:
+            query["pageToken"] = page_token
+        response = requests.get(url, params=query, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        for post in data.get("items", []):
+            text_blob = (post.get("title", "") + "\n" + post.get("content", "")).casefold()
+            for person_id, person in people.items():
+                if any(alias.casefold() in text_blob for alias in person_name_aliases(person)):
+                    used.add(person_id)
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+    print(f"기존 발행·예약·초안에서 확인된 인물: {len(used)}명")
+    return used
+
+
+def choose_random_person(excluded_ids: set[str] | None = None) -> dict:
+    people = load_all_people()
+    excluded_ids = excluded_ids or set()
+    eligible = [
+        p for p in people.values()
+        if p.get("category") in ("politician", "athlete", "entertainer", "businessperson")
+        and p.get("chart") and all(p["chart"].get(k) for k in ("year", "month", "day"))
+        and p.get("id") not in excluded_ids
+    ]
+    if not eligible:
+        raise ValueError("중복되지 않은 발행 가능 인물이 없습니다. 인물 데이터베이스를 먼저 확장해야 합니다.")
+    person = random.SystemRandom().choice(eligible)
+    print(f"중복 제외 후 인물 선정: {person.get('category')} / {person['name']}")
     return person
 
 
@@ -485,21 +523,13 @@ def main():
             slots = publish_times_until_next_sunday()
         else:
             slots = next_week_publish_times()
-        previous_id = None
+        all_people = load_all_people()
+        used_ids = find_already_used_person_ids(access_token, all_people)
+        # 이번 예약 실행에서 이미 선택한 인물도 즉시 제외한다.
         for publish_at in slots:
-            person = choose_random_person()
-            if person.get("id") == previous_id:
-                with open(PEOPLE_PATH, "r", encoding="utf-8") as f:
-                    all_people = json.load(f)
-                alternatives = [
-                    p for p in all_people.values()
-                    if p.get("chart") and p.get("category") in ("politician", "athlete", "entertainer")
-                    and p.get("id") != previous_id
-                ]
-                if alternatives:
-                    person = random.SystemRandom().choice(alternatives)
-            previous_id = person.get("id")
+            person = choose_random_person(used_ids)
             create_celebrity_post_for_schedule(access_token, person, publish_at)
+            used_ids.add(person.get("id"))
         print(f"예약 준비 완료: {len(slots)}편 / 모드={batch_mode}")
         return
 
