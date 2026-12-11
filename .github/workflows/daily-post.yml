@@ -1,9 +1,11 @@
-name: Blogger 유명인 사주 자동 포스팅 (매일 1회)
+name: Blogger 유명인 사주 자동 포스팅 (매일 2회)
 
 on:
   schedule:
-    # cron은 UTC 기준. 매일 00:00 UTC = 한국시간 09:00
-    - cron: "0 0 * * *"
+    # 한국시간 오전 9시·오후 7시 발행을 위해 1시간 전에 예약 작업 실행
+    # 23:00 UTC = 08:00 KST, 09:00 UTC = 18:00 KST
+    - cron: "0 23 * * *"
+    - cron: "0 9 * * *"
   workflow_dispatch:
     inputs:
       post_mode:
@@ -48,5 +50,5 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           POST_MODE: ${{ github.event.inputs.post_mode || 'celebrity' }}
           PERSON_ID: ${{ github.event.inputs.person_id || '' }}
-          PUBLISH_IMMEDIATELY: "true"
+          SCHEDULE_HOURS_FROM_NOW: "1"
         run: python scripts/post_to_blogger.py
