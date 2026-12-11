@@ -442,5 +442,342 @@
     "sources": [
       "https://saju.teamcat.app/celebrities/이강인"
     ]
+  },
+  "roh_moo_hyun": {
+    "id": "roh_moo_hyun",
+    "category": "politician",
+    "name": "노무현",
+    "birth_date": "1946-09-01",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "경상남도 김해",
+    "birth_information_note": "노무현사료관에 1946년 9월 1일 출생으로 기록. 출생 시각 미상.",
+    "current_role": "대한민국 제16대 대통령(작고)",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "병술(丙戌)",
+      "month": "병신(丙申)",
+      "day": "무인(戊寅)",
+      "source": "https://saju.teamcat.app/celebrities/노무현"
+    },
+    "sources": [
+      "https://archives.knowhow.or.kr/rmh/about/",
+      "https://saju.teamcat.app/celebrities/노무현"
+    ]
+  },
+  "kim_go_eun": {
+    "id": "kim_go_eun",
+    "category": "entertainer",
+    "name": "김고은",
+    "birth_date": "1991-07-02",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1991년 7월 2일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "신미(辛未)",
+      "month": "갑오(甲午)",
+      "day": "계유(癸酉)",
+      "source": "https://saju.teamcat.app/celebrities/김고은"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=79219",
+      "https://saju.teamcat.app/celebrities/김고은"
+    ]
+  },
+  "jo_seung_woo": {
+    "id": "jo_seung_woo",
+    "category": "entertainer",
+    "name": "조승우",
+    "birth_date": "1980-03-28",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "영화진흥위원회 영화관입장권통합전산망 인물정보에 1980년 3월 28일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "경신(庚申)",
+      "month": "기묘(己卯)",
+      "day": "경자(庚子)",
+      "source": "https://saju.teamcat.app/celebrities/조승우"
+    },
+    "sources": [
+      "https://www.kobis.or.kr/kobis/business/mast/peop/searchPeopleDtl.do?code=10066380",
+      "https://saju.teamcat.app/celebrities/조승우"
+    ]
+  },
+  "no_hong_chul": {
+    "id": "no_hong_chul",
+    "category": "entertainer",
+    "name": "노홍철",
+    "birth_date": "1979-03-31",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1979년 3월 31일로 기재. 출생 시각 미상.",
+    "current_role": "방송인·코미디언",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "기미(己未)",
+      "month": "정묘(丁卯)",
+      "day": "정유(丁酉)",
+      "source": "https://saju.teamcat.app/celebrities/노홍철"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=55619",
+      "https://saju.teamcat.app/celebrities/노홍철"
+    ]
+  },
+  "jeon_hyun_moo": {
+    "id": "jeon_hyun_moo",
+    "category": "entertainer",
+    "name": "전현무",
+    "birth_date": "1977-11-07",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1977년 11월 7일로 기재. 출생 시각 미상.",
+    "current_role": "방송인·아나운서",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "정사(丁巳)",
+      "month": "경술(庚戌)",
+      "day": "무진(戊辰)",
+      "source": "https://saju.teamcat.app/celebrities/전현무"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=79330",
+      "https://saju.teamcat.app/celebrities/전현무"
+    ]
+  },
+  "yoo_hai_jin": {
+    "id": "yoo_hai_jin",
+    "category": "entertainer",
+    "name": "유해진",
+    "birth_date": "1970-01-04",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1970년 1월 4일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "기유(己酉)",
+      "month": "병자(丙子)",
+      "day": "갑신(甲申)",
+      "source": "https://saju.teamcat.app/celebrities/유해진"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=15757",
+      "https://saju.teamcat.app/celebrities/유해진"
+    ]
+  },
+  "seol_kyung_gu": {
+    "id": "seol_kyung_gu",
+    "category": "entertainer",
+    "name": "설경구",
+    "birth_date": "1968-05-01",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1968년 5월 1일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "무신(戊申)",
+      "month": "병진(丙辰)",
+      "day": "신미(辛未)",
+      "source": "https://saju.teamcat.app/celebrities/설경구"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=8846",
+      "https://saju.teamcat.app/celebrities/설경구"
+    ]
+  },
+  "hwang_hee_chan": {
+    "id": "hwang_hee_chan",
+    "category": "athlete",
+    "name": "황희찬",
+    "birth_date": "1996-01-26",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "대한축구협회 국가대표 선수 프로필에 1996년 1월 26일로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 축구 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "을해(乙亥)",
+      "month": "기축(己丑)",
+      "day": "임술(壬戌)",
+      "source": "https://saju.teamcat.app/celebrities/황희찬"
+    },
+    "sources": [
+      "https://www.kfa.or.kr/national/?act=nt_man&s_idx=1400&search_val=2025",
+      "https://saju.teamcat.app/celebrities/황희찬"
+    ]
+  },
+  "shin_yu_bin": {
+    "id": "shin_yu_bin",
+    "category": "athlete",
+    "name": "신유빈",
+    "birth_date": "2004-07-05",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "연합뉴스 보도에 2004년 7월 5일생으로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 탁구 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "갑신(甲申)",
+      "month": "경오(庚午)",
+      "day": "을유(乙酉)",
+      "source": "https://saju.teamcat.app/celebrities/신유빈"
+    },
+    "sources": [
+      "https://www.yna.co.kr/view/AKR20190621075051007",
+      "https://saju.teamcat.app/celebrities/신유빈"
+    ]
+  },
+  "song_gain": {
+    "id": "song_gain",
+    "category": "entertainer",
+    "name": "송가인",
+    "birth_date": "1986-12-26",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "예스24 아티스트 프로필에 1986년 12월 26일 출생으로 기재. 출생 시각 미상.",
+    "current_role": "가수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "병인(丙寅)",
+      "month": "경자(庚子)",
+      "day": "갑진(甲辰)",
+      "source": "https://saju.teamcat.app/celebrities/송가인"
+    },
+    "sources": [
+      "https://www.yes24.com/product/author/247957",
+      "https://saju.teamcat.app/celebrities/송가인"
+    ]
+  },
+  "ahn_se_young": {
+    "id": "ahn_se_young",
+    "category": "athlete",
+    "name": "안세영",
+    "birth_date": "2002-02-05",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "Wikidata 공개 인물 자료에 2002년 2월 5일로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 배드민턴 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "임오(壬午)",
+      "month": "임인(壬寅)",
+      "day": "갑진(甲辰)",
+      "source": "https://saju.teamcat.app/celebrities/안세영"
+    },
+    "sources": [
+      "https://www.wikidata.org/wiki/Q54152908",
+      "https://saju.teamcat.app/celebrities/안세영"
+    ]
+  },
+  "kim_ha_seong": {
+    "id": "kim_ha_seong",
+    "category": "athlete",
+    "name": "김하성",
+    "birth_date": "1995-10-17",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "KBO 공식 선수 기록에 1995년 10월 17일로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 야구 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "을해(乙亥)",
+      "month": "병술(丙戌)",
+      "day": "신사(辛巳)",
+      "source": "https://saju.teamcat.app/celebrities/김하성"
+    },
+    "sources": [
+      "https://www.koreabaseball.com/record/player/hitterdetail/Basic.aspx?playerId=64300",
+      "https://saju.teamcat.app/celebrities/김하성"
+    ]
+  },
+  "kim_hyo_joo": {
+    "id": "kim_hyo_joo",
+    "category": "athlete",
+    "name": "김효주",
+    "birth_date": "1995-07-14",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "연합뉴스 선수 프로필에 1995년 7월 14일로 기재. 출생 시각 미상.",
+    "current_role": "대한민국 골프 선수",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "을해(乙亥)",
+      "month": "계미(癸未)",
+      "day": "병오(丙午)",
+      "source": "https://saju.teamcat.app/celebrities/김효주"
+    },
+    "sources": [
+      "https://www.yna.co.kr/view/AKR20120415027300007",
+      "https://saju.teamcat.app/celebrities/김효주"
+    ]
+  },
+  "ahn_hyo_seop": {
+    "id": "ahn_hyo_seop",
+    "category": "entertainer",
+    "name": "안효섭",
+    "birth_date": "1995-04-17",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1995년 4월 17일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "을해(乙亥)",
+      "month": "경진(庚辰)",
+      "day": "무인(戊寅)",
+      "source": "https://saju.teamcat.app/celebrities/안효섭"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=98966",
+      "https://saju.teamcat.app/celebrities/안효섭"
+    ]
+  },
+  "jo_yeo_jeong": {
+    "id": "jo_yeo_jeong",
+    "category": "entertainer",
+    "name": "조여정",
+    "birth_date": "1981-02-10",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "소속사 높은엔터테인먼트 공식 프로필에 1981년 2월 10일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "신유(辛酉)",
+      "month": "경인(庚寅)",
+      "day": "기미(己未)",
+      "source": "https://saju.teamcat.app/celebrities/조여정"
+    },
+    "sources": [
+      "https://www.highentfamily.com/cho-yeo-jeong",
+      "https://saju.teamcat.app/celebrities/조여정"
+    ]
+  },
+  "kim_a_joong": {
+    "id": "kim_a_joong",
+    "category": "entertainer",
+    "name": "김아중",
+    "birth_date": "1982-10-16",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_information_note": "씨네21 인물 데이터베이스에 1982년 10월 16일로 기재. 출생 시각 미상.",
+    "current_role": "배우",
+    "current_role_checked_at": "2026-12-11",
+    "chart": {
+      "year": "임술(壬戌)",
+      "month": "경술(庚戌)",
+      "day": "임신(壬申)",
+      "source": "https://saju.teamcat.app/celebrities/김아중"
+    },
+    "sources": [
+      "https://cine21.com/db/person/info/?person_id=24464",
+      "https://saju.teamcat.app/celebrities/김아중"
+    ]
   }
 }
