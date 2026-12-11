@@ -48,5 +48,5 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           POST_MODE: ${{ github.event.inputs.post_mode || 'celebrity' }}
           PERSON_ID: ${{ github.event.inputs.person_id || '' }}
-          POST_BATCH_MODE: "repair_labels"
+          POST_BATCH_MODE: "six"
         run: python scripts/post_to_blogger.py
