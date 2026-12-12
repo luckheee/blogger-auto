@@ -594,6 +594,45 @@ def publish_times_until_next_sunday() -> list[datetime.datetime]:
     return slots
 
 
+def next_two_publish_times_after_last_reserved(access_token: str) -> list[datetime.datetime]:
+    """가장 늦게 예약된 날짜의 다음 날 09시·19시를 반환한다."""
+    from zoneinfo import ZoneInfo
+    kst = ZoneInfo("Asia/Seoul")
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {"access_token": access_token, "maxResults": 500, "status": ["SCHEDULED"]}
+    posts, page_token = [], None
+    while True:
+        query = dict(params)
+        if page_token:
+            query["pageToken"] = page_token
+        response = requests.get(url, params=query, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        posts.extend(data.get("items", []))
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+    scheduled_dates = []
+    for post in posts:
+        published = post.get("published")
+        if published:
+            try:
+                value = datetime.datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(kst)
+                scheduled_dates.append(value.date())
+            except ValueError:
+                continue
+    now = datetime.datetime.now(kst)
+    if scheduled_dates:
+        first_day = max(scheduled_dates) + datetime.timedelta(days=1)
+    else:
+        first_day = now.date() + (datetime.timedelta(days=1) if now.hour >= 19 else datetime.timedelta())
+    slots = [datetime.datetime.combine(first_day, datetime.time(hour, 0), tzinfo=kst) for hour in (9, 19)]
+    print(f"기존 예약글 {len(posts)}편 중 가장 늦은 예약일: {max(scheduled_dates) if scheduled_dates else '없음'}")
+    print(f"신규 예약 날짜: {first_day} (09:00, 19:00 KST)")
+    return slots
+
+
 def next_week_publish_times() -> list[datetime.datetime]:
     """매주 금요일 실행 시 다음 주 월요일부터 일요일까지 14개 발행 시간을 계산한다."""
     from zoneinfo import ZoneInfo
@@ -807,11 +846,13 @@ def main():
         repair_scheduled_post_photos(access_token)
         return
     batch_mode = os.environ.get("POST_BATCH_MODE", "").lower()
-    if batch_mode in ("six", "until_next_sunday", "weekly"):
+    if batch_mode in ("six", "until_next_sunday", "weekly", "next_two_after_last"):
         if batch_mode == "six":
             slots = next_six_publish_times()
         elif batch_mode == "until_next_sunday":
             slots = publish_times_until_next_sunday()
+        elif batch_mode == "next_two_after_last":
+            slots = next_two_publish_times_after_last_reserved(access_token)
         else:
             slots = next_week_publish_times()
         all_people = load_all_people()
