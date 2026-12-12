@@ -93,6 +93,54 @@ def analyze_branch_relations(pillars: dict) -> str:
     found = list(dict.fromkeys(found))
     return "\n".join(found) if found else ""
 
+ELEMENT_COLORS = {
+    "목": ("#DDF3E8", "#176B45"),
+    "화": ("#FCE2DE", "#A52D20"),
+    "토": ("#FFF1C9", "#805B00"),
+    "금": ("#E9EDF2", "#394452"),
+    "수": ("#DCEBFA", "#174D83"),
+}
+STEM_ELEMENTS = {
+    "甲":"목","乙":"목","丙":"화","丁":"화","戊":"토",
+    "己":"토","庚":"금","辛":"금","壬":"수","癸":"수",
+}
+BRANCH_ELEMENTS = {
+    "子":"수","丑":"토","寅":"목","卯":"목","辰":"토","巳":"화",
+    "午":"화","未":"토","申":"금","酉":"금","戌":"토","亥":"수",
+}
+STEM_NAMES = {"甲":"갑","乙":"을","丙":"병","丁":"정","戊":"무","己":"기","庚":"경","辛":"신","壬":"임","癸":"계"}
+BRANCH_NAMES = {"子":"자","丑":"축","寅":"인","卯":"묘","辰":"진","巳":"사","午":"오","未":"미","申":"신","酉":"유","戌":"술","亥":"해"}
+
+def _colored_pillar_cell(char: str, element: str, label: str) -> str:
+    bg, fg = ELEMENT_COLORS[element]
+    return (f'<td style="background:{bg};color:{fg};text-align:center;padding:12px 8px;'
+            f'border:1px solid #d8d8d8;"><strong>{label}</strong><br>'
+            f'<span style="font-size:1.15em;font-weight:700;">{char}</span>'
+            f'<br><small>{element}</small></td>')
+
+def build_colored_pillar_table(chart: dict) -> str:
+    keys = ("year", "month", "day")
+    headings = ("년주", "월주", "일주")
+    parsed = [pillar_chars(chart[key]) for key in keys]
+    stem_cells = "".join(_colored_pillar_cell(STEM_NAMES[stem], STEM_ELEMENTS[stem], STEM_ELEMENTS[stem]) for stem, _ in parsed)
+    branch_cells = "".join(_colored_pillar_cell(BRANCH_NAMES[branch], BRANCH_ELEMENTS[branch], BRANCH_ELEMENTS[branch]) for _, branch in parsed)
+    heading_cells = "".join(f'<th style="padding:9px;border:1px solid #d8d8d8;background:#f5f5f5;">{heading}</th>' for heading in headings)
+    legend = " ".join(
+        f'<span style="display:inline-block;background:{bg};color:{fg};padding:4px 8px;'
+        f'margin:3px;border-radius:4px;">{element}</span>'
+        for element, (bg, fg) in ELEMENT_COLORS.items()
+    )
+    return (
+        '<h2>출생정보와 만세력</h2>'
+        '<p>출생 시각은 확인되지 않아 시주는 제외했습니다. 각 글자의 배경색은 해당 글자의 오행을 나타냅니다.</p>'
+        '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;text-align:center;">'
+        f'<thead><tr>{heading_cells}</tr></thead><tbody>'
+        f'<tr><th style="padding:9px;border:1px solid #d8d8d8;">천간</th>{stem_cells}</tr>'
+        f'<tr><th style="padding:9px;border:1px solid #d8d8d8;">지지</th>{branch_cells}</tr>'
+        '</tbody></table></div>'
+        f'<p style="margin-top:8px;">오행 색상 범례: {legend}</p>'
+    )
+
 def generate_celebrity_post(person: dict) -> dict:
     chart = person.get("chart")
     if not chart or not all(chart.get(k) for k in ("year", "month", "day")):
@@ -141,7 +189,7 @@ def generate_celebrity_post(person: dict) -> dict:
 
 [반드시 포함할 구성]
 1. 인물 소개: 이름과 현재 직업·활동을 사실에 근거해 약 3문장으로 소개.
-2. 출생정보와 만세력: 년주·월주·일주를 표로 표시하고 시주는 미상으로 표기.
+2. 출생정보와 만세력: 년주·월주·일주를 표로 표시하고 시주는 미상으로 표기. 표는 년주·월주·일주를 열로, 천간·지지를 행으로 구성하며 각 글자의 오행에 맞는 색상을 셀 배경색으로 표시한다(목 연녹색, 화 연한 빨강, 토 연노랑, 금 연회색, 수 연파랑). 오행 색상 범례도 표 아래 표시.
 3. 오행 분석: 제공된 세 기둥의 천간·지지와 지장간을 구분. 원국의 여섯 글자만 단순 집계해 최종 오행 강약·용신을 단정하지 말 것.
 4. 십성 분석: 일간을 기준으로 각 천간과 지장간의 십성을 계산해 설명. 자신 없거나 계산 근거가 없는 항목은 만들어내지 말 것.
 5. 12운성 분석: 일간 기준으로 년지·월지·일지의 12운성을 설명. 확신할 수 없으면 생략하고 근거 부족을 명시.
@@ -187,6 +235,18 @@ def generate_celebrity_post(person: dict) -> dict:
         raise ValueError("Gemini가 제목 또는 본문을 생성하지 못했습니다.")
     if "현재 활동과 사주 원국 비교" not in data["html_body"]:
         raise ValueError("필수 섹션 '현재 활동과 사주 원국 비교'가 누락되어 발행을 중단합니다.")
+    # 만세력 표는 모델의 임의 서식에 맡기지 않고 검증된 원국 데이터로 직접 구성한다.
+    colored_table = build_colored_pillar_table(chart)
+    manse_section = re.compile(
+        r"<h[23][^>]*>\\s*출생정보와\\s*만세력\\s*</h[23]>.*?(?=<h[23][^>]*>|$)",
+        flags=re.I | re.S,
+    )
+    if manse_section.search(data["html_body"]):
+        data["html_body"] = manse_section.sub(colored_table, data["html_body"], count=1)
+    else:
+        first_heading = re.search(r"<h[23][^>]*>", data["html_body"], flags=re.I)
+        insert_at = first_heading.start() if first_heading else 0
+        data["html_body"] = data["html_body"][:insert_at] + colored_table + data["html_body"][insert_at:]
     if branch_relations.strip():
         relation_rows = "".join(
             f"<tr><td>{line}</td></tr>" for line in branch_relations.splitlines()
