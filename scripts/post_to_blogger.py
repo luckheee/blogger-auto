@@ -174,7 +174,7 @@ def choose_random_person(excluded_ids: set[str] | None = None) -> dict:
     excluded_ids = excluded_ids or set()
     eligible = [
         p for p in people.values()
-        if p.get("category") in ("politician", "athlete", "entertainer", "businessperson")
+        if p.get("category") in ("politician", "athlete", "entertainer", "businessperson", "professional")
         and p.get("chart") and all(p["chart"].get(k) for k in ("year", "month", "day"))
         and p.get("id") not in excluded_ids
     ]
@@ -260,7 +260,7 @@ def build_astrology_labels(person: dict) -> list[str]:
     """12운성 → 일주 → 십성 → 오행 → 직업 순서로 대표 라벨을 생성한다."""
     chart = person.get("chart") or {}
     pillars = [chart.get(k) for k in ("year", "month", "day")]
-    category_label = {
+    category_label = person.get("profession_label") or {
         "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인", "businessperson": "기업인"
     }.get(person.get("category"))
     if not all(pillars):
@@ -639,6 +639,46 @@ def next_two_publish_times_after_last_reserved(access_token: str) -> list[dateti
     return slots
 
 
+def next_three_publish_times_after_last_reserved(access_token: str) -> list[datetime.datetime]:
+    """우선 지정 인물 3명을 가장 늦은 예약일 다음 날부터 순서대로 배치한다."""
+    from zoneinfo import ZoneInfo
+    kst = ZoneInfo("Asia/Seoul")
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {"access_token": access_token, "maxResults": 500, "status": ["SCHEDULED"]}
+    posts, page_token = [], None
+    while True:
+        query = dict(params)
+        if page_token:
+            query["pageToken"] = page_token
+        response = requests.get(url, params=query, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        posts.extend(data.get("items", []))
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+    scheduled_dates = []
+    for post in posts:
+        published = post.get("published")
+        if published:
+            try:
+                scheduled_dates.append(datetime.datetime.fromisoformat(
+                    published.replace("Z", "+00:00")).astimezone(kst).date())
+            except ValueError:
+                continue
+    now = datetime.datetime.now(kst)
+    first_day = (max(scheduled_dates) + datetime.timedelta(days=1)) if scheduled_dates else (
+        now.date() + (datetime.timedelta(days=1) if now.hour >= 19 else datetime.timedelta()))
+    slots = [
+        datetime.datetime.combine(first_day + datetime.timedelta(days=offset),
+            datetime.time(hour, 0), tzinfo=kst)
+        for offset, hour in ((0, 9), (0, 19), (1, 9))
+    ]
+    print(f"우선 인물 예약용 발행 시각: {', '.join(x.isoformat() for x in slots)}")
+    return slots
+
+
 def next_week_publish_times() -> list[datetime.datetime]:
     """매주 금요일 실행 시 다음 주 월요일부터 일요일까지 14개 발행 시간을 계산한다."""
     from zoneinfo import ZoneInfo
@@ -802,7 +842,7 @@ def repair_existing_post_labels(access_token: str) -> None:
             if matched.get("chart") and all(matched["chart"].get(k) for k in ("year", "month", "day")):
                 labels = build_astrology_labels(matched)
             else:
-                category_label = {
+                category_label = matched.get("profession_label") or {
                     "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인", "businessperson": "기업인"
                 }.get(matched.get("category"))
                 labels = [category_label] if category_label else []
@@ -852,8 +892,10 @@ def main():
         repair_scheduled_post_photos(access_token)
         return
     batch_mode = os.environ.get("POST_BATCH_MODE", "").lower()
-    if batch_mode in ("six", "until_next_sunday", "weekly", "next_two_after_last"):
-        if batch_mode == "six":
+    if batch_mode in ("six", "until_next_sunday", "weekly", "next_two_after_last", "priority_three"):
+        if batch_mode == "priority_three":
+            slots = next_three_publish_times_after_last_reserved(access_token)
+        elif batch_mode == "six":
             slots = next_six_publish_times()
         elif batch_mode == "until_next_sunday":
             slots = publish_times_until_next_sunday()
@@ -876,7 +918,7 @@ def main():
         # 이번 예약 실행에서 이미 선택한 인물도 즉시 제외한다.
         eligible_count = sum(
             1 for p in all_people.values()
-            if p.get("category") in ("politician", "athlete", "entertainer", "businessperson")
+            if p.get("category") in ("politician", "athlete", "entertainer", "businessperson", "professional")
             and p.get("chart") and all(p["chart"].get(k) for k in ("year", "month", "day"))
             and p.get("id") not in used_ids
         )
@@ -885,8 +927,16 @@ def main():
                 f"중복 없이 예약할 수 있는 인물이 {eligible_count}명뿐입니다. "
                 f"필요 인원 {len(slots)}명. 기존 글은 건드리지 않고 예약을 시작하지 않습니다."
             )
-        for index, publish_at in enumerate(slots):
-            person = choose_random_person(used_ids)
+        if batch_mode == "priority_three":
+            priority_ids = ["kang_hyung_wook", "oh_eun_young", "seol_min_seok"]
+            priority_people = [all_people[person_id] for person_id in priority_ids]
+            already_used = [p["name"] for p in priority_people if p.get("id") in used_ids]
+            if already_used:
+                raise ValueError("우선 인물이 이미 사용되어 중복 예약을 막았습니다: " + ", ".join(already_used))
+            selected_people = priority_people
+        else:
+            selected_people = [choose_random_person(used_ids) for _ in slots]
+        for index, (person, publish_at) in enumerate(zip(selected_people, slots)):
             create_celebrity_post_for_schedule(access_token, person, publish_at)
             used_ids.add(person.get("id"))
             if index < len(slots) - 1:
