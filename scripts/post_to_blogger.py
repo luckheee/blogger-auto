@@ -272,9 +272,6 @@ def build_astrology_labels(person: dict) -> list[str]:
     parsed = [pillar_chars(value) for value in pillars]
     day_stem, day_branch = parsed[2]
     labels.append(STEM_KOREAN_CHAR[day_stem] + BRANCH_KOREAN_CHAR[day_branch] + "일주")
-    # 일간을 기준으로 일지 지지에 해당하는 12운성만 라벨에 추가한다.
-    day_stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(day_branch)]
-    labels.append("12운성-" + day_stage)
 
     # 대표 오행·십성만 선택한다. 세부 분포 전체를 태그로 나열하지 않는다.
     element_counts = {element: 0 for element in ("목", "화", "토", "금", "수")}
@@ -296,6 +293,10 @@ def build_astrology_labels(person: dict) -> list[str]:
     if any(ten_god_counts.values()):
         max_god = max(ten_god_counts, key=ten_god_counts.get)
         labels.append(max_god + "강세")
+
+    # 라벨 순서는 분야 → 일주 → 대표 오행 → 대표 십성 → 12운성으로 고정한다.
+    day_stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(day_branch)]
+    labels.append("12운성-" + day_stage)
     return list(dict.fromkeys(label for label in labels if label))
 
 def get_access_token() -> str:
@@ -797,7 +798,7 @@ def repair_existing_post_labels(access_token: str) -> None:
                 labels = build_astrology_labels(matched)
             else:
                 category_label = {
-                    "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인"
+                    "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인", "businessperson": "기업인"
                 }.get(matched.get("category"))
                 labels = [category_label] if category_label else []
         else:
