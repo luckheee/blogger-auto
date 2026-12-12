@@ -1,0 +1,31 @@
+name: Blogger 실제 발행 확인
+
+on:
+  schedule:
+    # 매일 10:10 및 20:10 한국시간 (UTC 01:10 및 11:10)
+    - cron: "10 1,11 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/trigger-blogger-verify"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 의존성 설치
+        run: pip install -r requirements.txt
+      - name: Blogger 실제 공개 상태 검증
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          PUBLISH_GRACE_MINUTES: "30"
+        run: python scripts/verify_publications.py
