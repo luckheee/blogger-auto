@@ -1058,5 +1058,93 @@
       "https://www.wikidata.org/wiki/Q16090635",
       "https://saju.teamcat.app/celebrities/윤석열"
     ]
+  },
+  "kang_hyung_wook": {
+    "id": "kang_hyung_wook",
+    "category": "professional",
+    "profession_label": "반려견훈련사",
+    "name": "강형욱",
+    "birth_date": "1985-05-27",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "대한민국",
+    "birth_information_note": "복수의 인물 프로필과 생일 데이터베이스에 1985년 5월 27일로 기재되어 있다. 다만 1985년 5월 24일로 표기한 일부 2차 자료도 있어 날짜에 소폭의 자료 불일치가 존재한다. 본 명식은 5월 27일 기준이며 출생 시각은 확인되지 않았다.",
+    "current_role": "반려견 훈련사·방송인. 반려견 행동 전문가로 방송 및 온라인 콘텐츠 활동",
+    "current_role_checked_at": "2026-12-13",
+    "current_role_sources": [
+      "https://www.etoday.co.kr/search/?keyword=%EA%B0%95%ED%98%95%EC%9A%B1",
+      "https://www.scourt.go.kr/portal/gongbo/PeoplePopupView.work?gubun=41&seqNum=1938",
+      "https://www.kyeonggi.com/article/201904161055965"
+    ],
+    "chart": {
+      "year": "을축(乙丑)",
+      "month": "신사(辛巳)",
+      "day": "병인(丙寅)",
+      "source": "https://maisondesaju.com/manse/date/1985-05-27"
+    },
+    "sources": [
+      "https://www.kyeonggi.com/article/201904161055965",
+      "https://www.etoday.co.kr/search/?keyword=%EA%B0%95%ED%98%95%EC%9A%B1",
+      "https://maisondesaju.com/manse/date/1985-05-27",
+      "https://myheartloop.com/saju/1985/5%EC%9B%94/"
+    ]
+  },
+  "oh_eun_young": {
+    "id": "oh_eun_young",
+    "category": "professional",
+    "profession_label": "의사",
+    "name": "오은영",
+    "birth_date": "1965-09-09",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "서울",
+    "birth_information_note": "스포츠동아의 인물 프로필과 다수의 인물 자료에 1965년 9월 9일로 기재되어 있다. 일부 온라인 백과사전에는 다른 날짜가 표시되어 자료 간 불일치가 있으므로, 본 명식은 스포츠동아 프로필의 9월 9일 기준이다. 출생 시각은 확인되지 않았다.",
+    "current_role": "정신건강의학과 전문의·저술가·방송인. 오은영아카데미 운영 및 방송 활동",
+    "current_role_checked_at": "2026-12-13",
+    "current_role_sources": [
+      "https://sports.donga.com/ent/article/all/20210527/107150232/3",
+      "https://www.ytn.co.kr/_ln/0117_202502111456226058",
+      "https://www.edaily.co.kr/News/Read?mediaCodeNo=258&newsId=01439926642069536"
+    ],
+    "chart": {
+      "year": "을사(乙巳)",
+      "month": "을유(乙酉)",
+      "day": "병인(丙寅)",
+      "source": "https://datedb.net/tool/manse/19650909/x/x/"
+    },
+    "sources": [
+      "https://sports.donga.com/ent/article/all/20210527/107150232/3",
+      "https://datedb.net/tool/manse/19650909/x/x/",
+      "https://www.ytn.co.kr/_ln/0117_202502111456226058"
+    ]
+  },
+  "seol_min_seok": {
+    "id": "seol_min_seok",
+    "category": "professional",
+    "profession_label": "역사강사",
+    "name": "설민석",
+    "birth_date": "1970-10-02",
+    "birth_date_calendar": "solar",
+    "birth_time": null,
+    "birth_place": "서울",
+    "birth_information_note": "언론 보도와 인물 프로필에 1970년 10월 2일로 기재되어 있다. 출생 시각은 확인되지 않았다.",
+    "current_role": "역사 강사·작가·방송인. 2020년 논문 표절을 인정하고 방송에서 하차한 뒤 2024년 방송에 복귀했으며, 2026년에도 방송 출연이 확인된다.",
+    "current_role_checked_at": "2026-12-13",
+    "current_role_sources": [
+      "https://www.hankyung.com/article/202012211227H",
+      "https://nwww.newsis.com/view/NISX20260122_0003485974",
+      "https://tv.apple.com/kr/person/%E1%84%89%E1%85%A5%E1%86%AF%E1%84%86%E1%85%B5%E1%86%AB%E1%84%89%E1%85%A5%E1%86%A8/umc.cpc.2lbru7usotlk12yc906gvwqks"
+    ],
+    "chart": {
+      "year": "경술(庚戌)",
+      "month": "을유(乙酉)",
+      "day": "을묘(乙卯)",
+      "source": "https://datedb.net/tool/manse/19701002/x/x/"
+    },
+    "sources": [
+      "https://www.hankyung.com/article/202012211227H",
+      "https://nwww.newsis.com/view/NISX20260122_0003485974",
+      "https://datedb.net/tool/manse/19701002/x/x/"
+    ]
   }
 }
