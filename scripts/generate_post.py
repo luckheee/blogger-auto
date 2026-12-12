@@ -238,7 +238,7 @@ def generate_celebrity_post(person: dict) -> dict:
     # 만세력 표는 모델의 임의 서식에 맡기지 않고 검증된 원국 데이터로 직접 구성한다.
     colored_table = build_colored_pillar_table(chart)
     manse_section = re.compile(
-        r"<h[23][^>]*>\\s*출생정보와\\s*만세력\\s*</h[23]>.*?(?=<h[23][^>]*>|$)",
+        r"<h[23][^>]*>\s*출생정보와\s*만세력\s*</h[23]>.*?(?=<h[23][^>]*>|$)",
         flags=re.I | re.S,
     )
     if manse_section.search(data["html_body"]):
