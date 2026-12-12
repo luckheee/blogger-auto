@@ -1,4 +1,4 @@
-name: Blogger 사주 글 주간 예약 발행
+name: Blogger 매일 사주 글 예약 발행
 
 concurrency:
   group: blogger-publisher
@@ -6,23 +6,9 @@ concurrency:
 
 on:
   schedule:
-    # 매주 금요일 09:00 한국시간(UTC 00:00)에 다음 주 14편 예약
-    - cron: "0 0 * * 5"
+    # 매일 오전 08:00 한국시간 (전날 23:00 UTC)
+    - cron: "0 23 * * *"
   workflow_dispatch:
-    inputs:
-      post_mode:
-        description: "발행 모드"
-        required: true
-        type: choice
-        options:
-          - general
-          - celebrity
-        default: celebrity
-      person_id:
-        description: "인물 ID (예: pomnyun)"
-        required: false
-        type: string
-        default: ""
   push:
     paths:
       - ".github/trigger-blogger-now"
@@ -42,7 +28,7 @@ jobs:
       - name: 의존성 설치
         run: pip install -r requirements.txt
 
-      - name: 글 생성 및 Blogger 발행
+      - name: 기존 예약 마지막 날짜 다음 날에 2편 예약
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
@@ -50,7 +36,6 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          POST_MODE: ${{ github.event.inputs.post_mode || 'celebrity' }}
-          PERSON_ID: ${{ github.event.inputs.person_id || '' }}
-          POST_BATCH_MODE: ${{ github.event_name == 'schedule' && 'weekly' || 'until_next_sunday' }}
+          POST_MODE: celebrity
+          POST_BATCH_MODE: next_two_after_last
         run: python scripts/post_to_blogger.py
