@@ -257,23 +257,27 @@ BRANCH_KOREAN_CHAR = {
 
 
 def build_astrology_labels(person: dict) -> list[str]:
-    """검색에 필요한 대표 키워드만 생성한다. 한자 표기는 라벨에 사용하지 않는다."""
+    """12운성 → 일주 → 십성 → 오행 → 직업 순서로 대표 라벨을 생성한다."""
     chart = person.get("chart") or {}
     pillars = [chart.get(k) for k in ("year", "month", "day")]
     category_label = {
         "politician": "정치인", "athlete": "운동선수", "entertainer": "연예인", "businessperson": "기업인"
     }.get(person.get("category"))
-    labels = []
-    if category_label:
-        labels.append(category_label)
     if not all(pillars):
-        return list(dict.fromkeys(labels))
+        return [category_label] if category_label else []
 
     parsed = [pillar_chars(value) for value in pillars]
     day_stem, day_branch = parsed[2]
+    labels = []
+
+    # 12운성
+    day_stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(day_branch)]
+    labels.append("12운성-" + day_stage)
+
+    # 일주
     labels.append(STEM_KOREAN_CHAR[day_stem] + BRANCH_KOREAN_CHAR[day_branch] + "일주")
 
-    # 대표 오행·십성만 선택한다. 세부 분포 전체를 태그로 나열하지 않는다.
+    # 대표 십성·오행만 선택한다. 세부 분포 전체를 라벨로 나열하지 않는다.
     element_counts = {element: 0 for element in ("목", "화", "토", "금", "수")}
     ten_god_counts = {name: 0 for name in (
         "비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"
@@ -287,16 +291,17 @@ def build_astrology_labels(person: dict) -> list[str]:
             element_counts[STEM_ELEMENT[hidden]] += 1
             ten_god_counts[ten_god(day_stem, hidden)] += 1
 
-    max_element = max(element_counts, key=element_counts.get)
-    if element_counts[max_element] > 0:
-        labels.append(max_element + "기운")
+    # 십성 → 오행
     if any(ten_god_counts.values()):
         max_god = max(ten_god_counts, key=ten_god_counts.get)
         labels.append(max_god + "강세")
+    max_element = max(element_counts, key=element_counts.get)
+    if element_counts[max_element] > 0:
+        labels.append(max_element + "기운")
 
-    # 라벨 순서는 분야 → 일주 → 대표 오행 → 대표 십성 → 12운성으로 고정한다.
-    day_stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(day_branch)]
-    labels.append("12운성-" + day_stage)
+    # 직업/분야 라벨은 항상 마지막에 둔다.
+    if category_label:
+        labels.append(category_label)
     return list(dict.fromkeys(label for label in labels if label))
 
 def get_access_token() -> str:
