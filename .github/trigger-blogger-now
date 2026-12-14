@@ -1,1 +1,1 @@
-Daily scheduling mode: append two unique celebrity posts on the day after the latest currently scheduled date, at 09:00 and 19:00 KST. Execute initial catch-up now.
+Manual retry after Gemini API outage; latest code includes exponential backoff for 429/5xx errors.
