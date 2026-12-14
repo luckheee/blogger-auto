@@ -13,20 +13,47 @@ GEMINI_URL = (
 
 
 def _call_gemini(prompt: str) -> str:
+    """Gemini 일시 장애(429/5xx) 시 지수형 대기 후 재시도한다."""
     model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     api_key = os.environ["GEMINI_API_KEY"]
-    resp = requests.post(
-        GEMINI_URL.format(model=model),
-        params={"key": api_key},
-        json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json"},
-        },
-        timeout=90,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"]
+    url = GEMINI_URL.format(model=model)
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }
+    last_error = None
+    for attempt in range(5):
+        try:
+            resp = requests.post(
+                url, params={"key": api_key}, json=payload, timeout=120
+            )
+            if resp.status_code == 429 or resp.status_code in (500, 502, 503, 504):
+                if attempt < 4:
+                    delay = (5, 15, 30, 60)[attempt]
+                    print(
+                        f"Gemini 일시 오류 HTTP {resp.status_code}; "
+                        f"{delay}초 후 재시도 ({attempt + 1}/4)",
+                        flush=True,
+                    )
+                    time.sleep(delay)
+                    continue
+            resp.raise_for_status()
+            data = resp.json()
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            last_error = exc
+            if attempt < 4:
+                delay = (5, 15, 30, 60)[attempt]
+                print(
+                    f"Gemini 연결 오류; {delay}초 후 재시도 ({attempt + 1}/4): {exc}",
+                    flush=True,
+                )
+                time.sleep(delay)
+                continue
+            raise
+    if last_error:
+        raise last_error
+    raise RuntimeError("Gemini API 재시도 횟수를 초과했습니다.")
 
 
 def _parse_json(raw: str) -> dict:
