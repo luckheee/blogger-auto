@@ -5,6 +5,7 @@ Gemini API(무료 등급)로 일반 생활정보 글 또는 유명인 사주 콘
 import os
 import json
 import re
+import time
 import requests
 
 GEMINI_URL = (
