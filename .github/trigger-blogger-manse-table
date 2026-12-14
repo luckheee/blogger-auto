@@ -3,3 +3,5 @@ Repair existing LIVE and SCHEDULED celebrity natal chart tables: year pillar, te
 Retry after correcting repair mode dispatch.
 
 Correct pillar order: day, month, year.
+
+Correct order: hour-day-month-year; unknown hour stem and branch are X.
