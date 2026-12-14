@@ -185,8 +185,8 @@ def _colored_pillar_cell(char: str, element: str, ten_god: str, extra: str = "")
             f'<br><small>{element} · {ten_god}</small>{extra}</td>')
 
 def build_colored_pillar_table(chart: dict) -> str:
-    keys = ("year", "month", "day")
-    headings = ("년주", "월주", "일주")
+    keys = ("day", "month", "year")
+    headings = ("일주", "월주", "년주")
     parsed = [pillar_chars(chart[key]) for key in keys]
     day_stem = parsed[2][0]
     stem_cells = "".join(
