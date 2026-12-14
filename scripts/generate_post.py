@@ -139,20 +139,81 @@ BRANCH_ELEMENTS = {
 STEM_NAMES = {"甲":"갑","乙":"을","丙":"병","丁":"정","戊":"무","己":"기","庚":"경","辛":"신","壬":"임","癸":"계"}
 BRANCH_NAMES = {"子":"자","丑":"축","寅":"인","卯":"묘","辰":"진","巳":"사","午":"오","未":"미","申":"신","酉":"유","戌":"술","亥":"해"}
 
-def _colored_pillar_cell(char: str, element: str, label: str) -> str:
+TWELVE_STAGE = {
+    "甲": ["목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절", "태", "양", "장생"],
+    "乙": ["병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태", "절", "묘", "사"],
+    "丙": ["태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절"],
+    "丁": ["절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태"],
+    "戊": ["태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절"],
+    "己": ["절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태"],
+    "庚": ["사", "묘", "절", "태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병"],
+    "辛": ["장생", "양", "태", "절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕"],
+    "壬": ["제왕", "쇠", "병", "사", "묘", "절", "태", "양", "장생", "목욕", "관대", "건록"],
+    "癸": ["건록", "관대", "목욕", "장생", "양", "태", "절", "묘", "사", "병", "쇠", "제왕"],
+}
+BRANCH_ORDER = "子丑寅卯辰巳午未申酉戌亥"
+BRANCH_HIDDEN_STEMS = {
+    "子": ["癸"], "丑": ["己", "癸", "辛"], "寅": ["甲", "丙", "戊"],
+    "卯": ["乙"], "辰": ["戊", "乙", "癸"], "巳": ["丙", "戊", "庚"],
+    "午": ["丁", "己"], "未": ["己", "丁", "乙"], "申": ["庚", "壬", "戊"],
+    "酉": ["辛"], "戌": ["戊", "辛", "丁"], "亥": ["壬", "甲"],
+}
+STEM_POLARITY = {
+    "甲": "양", "丙": "양", "戊": "양", "庚": "양", "壬": "양",
+    "乙": "음", "丁": "음", "己": "음", "辛": "음", "癸": "음",
+}
+def _ten_god(day_stem: str, other_stem: str) -> str:
+    day_element, other_element = STEM_ELEMENTS[day_stem], STEM_ELEMENTS[other_stem]
+    same = STEM_POLARITY[day_stem] == STEM_POLARITY[other_stem]
+    generates = {"목": "화", "화": "토", "토": "금", "금": "수", "수": "목"}
+    controls = {"목": "토", "토": "수", "수": "화", "화": "금", "금": "목"}
+    if day_element == other_element:
+        return "비견" if same else "겁재"
+    if generates[day_element] == other_element:
+        return "식신" if same else "상관"
+    if controls[day_element] == other_element:
+        return "편재" if same else "정재"
+    if controls[other_element] == day_element:
+        return "편관" if same else "정관"
+    return "편인" if same else "정인"
+
+def _colored_pillar_cell(char: str, element: str, ten_god: str, extra: str = "") -> str:
     bg, fg = ELEMENT_COLORS[element]
     return (f'<td style="background:{bg};color:{fg};text-align:center;padding:12px 8px;'
-            f'border:1px solid #d8d8d8;"><strong>{label}</strong><br>'
-            f'<span style="font-size:1.15em;font-weight:700;">{char}</span>'
-            f'<br><small>{element}</small></td>')
+            f'border:1px solid #d8d8d8;vertical-align:middle;">'
+            f'<strong>{element}</strong><br><span style="font-size:1.2em;font-weight:700;">{char}</span>'
+            f'<br><small>{element} · {ten_god}</small>{extra}</td>')
 
 def build_colored_pillar_table(chart: dict) -> str:
     keys = ("year", "month", "day")
     headings = ("년주", "월주", "일주")
     parsed = [pillar_chars(chart[key]) for key in keys]
-    stem_cells = "".join(_colored_pillar_cell(STEM_NAMES[stem], STEM_ELEMENTS[stem], STEM_ELEMENTS[stem]) for stem, _ in parsed)
-    branch_cells = "".join(_colored_pillar_cell(BRANCH_NAMES[branch], BRANCH_ELEMENTS[branch], BRANCH_ELEMENTS[branch]) for _, branch in parsed)
-    heading_cells = "".join(f'<th style="padding:9px;border:1px solid #d8d8d8;background:#f5f5f5;">{heading}</th>' for heading in headings)
+    day_stem = parsed[2][0]
+    stem_cells = "".join(
+        _colored_pillar_cell(STEM_NAMES[stem], STEM_ELEMENTS[stem], _ten_god(day_stem, stem))
+        for stem, _ in parsed
+    )
+    branch_cells = []
+    stage_cells = []
+    for _, branch in parsed:
+        hidden = BRANCH_HIDDEN_STEMS[branch]
+        hidden_html = "<br>".join(
+            f'<small>{STEM_NAMES[item]}: {_ten_god(day_stem, item)}</small>'
+            for item in hidden
+        )
+        branch_cells.append(
+            _colored_pillar_cell(BRANCH_NAMES[branch], BRANCH_ELEMENTS[branch],
+                                 "지장간 십성", f'<br>{hidden_html}')
+        )
+        stage = TWELVE_STAGE[day_stem][BRANCH_ORDER.index(branch)]
+        stage_cells.append(
+            f'<td style="text-align:center;padding:8px;border:1px solid #d8d8d8;'
+            f'background:#fafafa;"><strong>{stage}</strong></td>'
+        )
+    heading_cells = "".join(
+        f'<th style="padding:9px;border:1px solid #d8d8d8;background:#f5f5f5;">{heading}</th>'
+        for heading in headings
+    )
     legend = " ".join(
         f'<span style="display:inline-block;background:{bg};color:{fg};padding:4px 8px;'
         f'margin:3px;border-radius:4px;">{element}</span>'
@@ -160,11 +221,13 @@ def build_colored_pillar_table(chart: dict) -> str:
     )
     return (
         '<h2>출생정보와 만세력</h2>'
-        '<p>출생 시각은 확인되지 않아 시주는 제외했습니다. 각 글자의 배경색은 해당 글자의 오행을 나타냅니다.</p>'
+        '<p>출생 시각은 확인되지 않아 시주는 제외했습니다. 십성은 일간 기준이며, 지지는 지장간별 십성을 표시했습니다. '
+        '12운성은 일간 기준으로 각 지지에 배속했습니다.</p>'
         '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;text-align:center;">'
-        f'<thead><tr>{heading_cells}</tr></thead><tbody>'
+        f'<thead><tr><th style="padding:9px;border:1px solid #d8d8d8;background:#f5f5f5;"></th>{heading_cells}</tr></thead><tbody>'
         f'<tr><th style="padding:9px;border:1px solid #d8d8d8;">천간</th>{stem_cells}</tr>'
-        f'<tr><th style="padding:9px;border:1px solid #d8d8d8;">지지</th>{branch_cells}</tr>'
+        f'<tr><th style="padding:9px;border:1px solid #d8d8d8;">지지·지장간</th>{"".join(branch_cells)}</tr>'
+        f'<tr><th style="padding:9px;border:1px solid #d8d8d8;">12운성</th>{"".join(stage_cells)}</tr>'
         '</tbody></table></div>'
         f'<p style="margin-top:8px;">오행 색상 범례: {legend}</p>'
     )
@@ -217,7 +280,7 @@ def generate_celebrity_post(person: dict) -> dict:
 
 [반드시 포함할 구성]
 1. 인물 소개: 이름과 현재 직업·활동을 사실에 근거해 약 3문장으로 소개.
-2. 출생정보와 만세력: 년주·월주·일주를 표로 표시하고 시주는 미상으로 표기. 표는 년주·월주·일주를 열로, 천간·지지를 행으로 구성하며 각 글자의 오행에 맞는 색상을 셀 배경색으로 표시한다(목 연녹색, 화 연한 빨강, 토 연노랑, 금 연회색, 수 연파랑). 오행 색상 범례도 표 아래 표시.
+2. 출생정보와 만세력: 년주·월주·일주를 표로 표시하고 시주는 미상으로 표기. 표는 년주·월주·일주를 열로, 천간·지지·지장간 십성·12운성을 표시한다. 천간 십성은 일간 기준으로 표시하고, 지지는 지장간 각각의 십성을 표시한다. 12운성은 일간 기준으로 년지·월지·일지 각각을 표시한다. 각 글자의 오행 색상(목 연녹색, 화 연한 빨강, 토 연노랑, 금 연회색, 수 연파랑)과 범례를 유지한다.
 3. 오행 분석: 제공된 세 기둥의 천간·지지와 지장간을 구분. 원국의 여섯 글자만 단순 집계해 최종 오행 강약·용신을 단정하지 말 것.
 4. 십성 분석: 일간을 기준으로 각 천간과 지장간의 십성을 계산해 설명. 자신 없거나 계산 근거가 없는 항목은 만들어내지 말 것.
 5. 12운성 분석: 일간 기준으로 년지·월지·일지의 12운성을 설명. 확신할 수 없으면 생략하고 근거 부족을 명시.
