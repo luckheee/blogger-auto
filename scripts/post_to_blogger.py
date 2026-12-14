@@ -12,7 +12,7 @@ import re
 import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
-from generate_post import generate_post, generate_celebrity_post
+from generate_post import generate_post, generate_celebrity_post, build_colored_pillar_table
 
 BASE_DIR = os.path.dirname(__file__)
 KEYWORDS_PATH = os.path.join(BASE_DIR, "keywords.json")
@@ -880,6 +880,74 @@ def repair_existing_post_labels(access_token: str) -> None:
     print(f"기존 글 라벨 수정 결과: 전체 {len(posts)}편 / 수정 {updated}편 / 인물 식별 보류 {skipped}편 / 실패 {len(failed)}편")
     if failed:
         raise RuntimeError("일부 기존 글의 라벨 수정 실패: " + " | ".join(failed))
+
+
+
+def repair_existing_manse_tables(access_token: str) -> None:
+    """기존 LIVE/SCHEDULED 유명인 글의 만세력 표만 최신 형식으로 교체한다."""
+    blog_id = os.environ["BLOGGER_BLOG_ID"]
+    base_url = f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts"
+    params = {"access_token": access_token, "maxResults": 500, "status": ["LIVE", "SCHEDULED"]}
+    people = load_all_people()
+    posts, page_token = [], None
+    while True:
+        query = dict(params)
+        if page_token:
+            query["pageToken"] = page_token
+        response = requests.get(base_url, params=query, timeout=45)
+        response.raise_for_status()
+        data = response.json()
+        posts.extend(data.get("items", []))
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+
+    updated = skipped = 0
+    failed = []
+    for post in posts:
+        title = post.get("title", "")
+        content = post.get("content", "")
+        matched = []
+        for person in people.values():
+            marker = f"blogger-auto-person-id:{person.get('id', '')}".casefold()
+            aliases = person_name_aliases(person)
+            if marker in content.casefold() or any(alias.casefold() in title.casefold() for alias in aliases):
+                if person.get("chart") and all(person["chart"].get(k) for k in ("year", "month", "day")):
+                    matched.append(person)
+        if len(matched) != 1:
+            skipped += 1
+            continue
+        table = build_colored_pillar_table(matched[0]["chart"])
+        section = re.compile(
+            r"<h[23][^>]*>\\s*출생정보와\\s*만세력\\s*</h[23]>.*?(?=<h[23][^>]*>|$)",
+            flags=re.I | re.S,
+        )
+        if section.search(content):
+            new_content = section.sub(table, content, count=1)
+        else:
+            first_heading = re.search(r"<h[23][^>]*>", content, flags=re.I)
+            pos = first_heading.start() if first_heading else 0
+            new_content = content[:pos] + table + content[pos:]
+        if new_content == content:
+            skipped += 1
+            continue
+        try:
+            patch = requests.patch(
+                f"{base_url}/{post['id']}",
+                params={"access_token": access_token},
+                json={"content": new_content},
+                timeout=45,
+            )
+            patch.raise_for_status()
+            updated += 1
+            print(f"만세력 표 수정 완료: {title} / {matched[0]['name']} / {post.get('status')}")
+            time.sleep(1)
+        except requests.RequestException as exc:
+            failed.append(f"{title}: {exc}")
+            print(f"만세력 표 수정 실패: {title} / {exc}", file=sys.stderr)
+    print(f"기존 만세력 표 수정 결과: 조회 {len(posts)}편 / 수정 {updated}편 / 건너뜀 {skipped}편 / 실패 {len(failed)}편")
+    if failed:
+        raise RuntimeError("기존 글 만세력 표 수정 실패: " + " | ".join(failed))
 
 
 def main():
