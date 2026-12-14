@@ -959,6 +959,9 @@ def main():
     if os.environ.get("POST_BATCH_MODE", "").lower() == "repair_photos":
         repair_scheduled_post_photos(access_token)
         return
+    if os.environ.get("POST_BATCH_MODE", "").lower() == "repair_manse_tables":
+        repair_existing_manse_tables(access_token)
+        return
     batch_mode = os.environ.get("POST_BATCH_MODE", "").lower()
     if batch_mode in ("six", "until_next_sunday", "weekly", "next_two_after_last", "priority_three"):
         if batch_mode == "priority_three":
