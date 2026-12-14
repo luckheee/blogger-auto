@@ -1,0 +1,28 @@
+name: Blogger 기존 만세력표 보정
+
+on:
+  push:
+    paths:
+      - ".github/trigger-blogger-manse-table"
+
+jobs:
+  repair-manse-tables:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 의존성 설치
+        run: pip install -r requirements.txt
+      - name: 기존 유명인 글 만세력표 보정
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          POST_MODE: celebrity
+          POST_BATCH_MODE: repair_manse_tables
+        run: python scripts/post_to_blogger.py
