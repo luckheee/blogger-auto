@@ -12,6 +12,7 @@ on:
   push:
     paths:
       - ".github/trigger-blogger-now"
+      - ".github/trigger-blogger-now-v2"
 
 jobs:
   post:
