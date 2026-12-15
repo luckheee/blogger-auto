@@ -1,4 +1,4 @@
-name: Blogger 매일 사주 글 예약 발행
+name: Blogger 매일 이슈 인물 1편 즉시 발행
 
 concurrency:
   group: blogger-publisher
@@ -28,7 +28,7 @@ jobs:
       - name: 의존성 설치
         run: pip install -r requirements.txt
 
-      - name: 기존 예약 마지막 날짜 다음 날에 2편 예약
+      - name: 검색량이 급증한 이슈 인물 1명 선정 후 즉시 발행
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
@@ -37,5 +37,6 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           POST_MODE: celebrity
-          POST_BATCH_MODE: next_two_after_last
+          POST_BATCH_MODE: daily_trending_immediate
+          PUBLISH_IMMEDIATELY: "true"
         run: python scripts/post_to_blogger.py
