@@ -964,7 +964,7 @@ def choose_trending_person(access_token: str) -> dict | None:
     for item in root.findall(".//item"):
         trend_title = (item.findtext("title") or "").strip()
         traffic_text = item.findtext("ht:approx_traffic", default="", namespaces=ns)
-        match = re.search(r"([0-9]+(?:\\.[0-9]+)?)\\s*([KkMm]?)", traffic_text.replace(",", ""))
+        match = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*([KkMm]?)", traffic_text.replace(",", ""))
         if not match:
             continue
         traffic = float(match.group(1)) * (1000 if match.group(2).lower() == "k" else 1000000 if match.group(2).lower() == "m" else 1)
