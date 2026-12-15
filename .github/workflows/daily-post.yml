@@ -13,6 +13,7 @@ on:
     paths:
       - ".github/trigger-blogger-now"
       - ".github/trigger-blogger-now-v2"
+      - ".github/trigger-blogger-now-v3"
 
 jobs:
   post:
