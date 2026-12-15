@@ -10,6 +10,7 @@ import random
 import time
 import re
 import requests
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(__file__))
 from generate_post import generate_post, generate_celebrity_post, build_colored_pillar_table
@@ -949,6 +950,43 @@ def repair_existing_manse_tables(access_token: str) -> None:
     if failed:
         raise RuntimeError("기존 글 만세력 표 수정 실패: " + " | ".join(failed))
 
+\n
+def choose_trending_person(access_token: str) -> dict | None:
+    """Google Trends 한국 실시간 급상승 RSS에서 검색량이 확인된 기존 인물만 고른다."""
+    feed_url = "https://trends.google.com/trending/rss?geo=KR"
+    response = requests.get(feed_url, headers={"User-Agent": "Mozilla/5.0 BloggerTrendPublisher/1.0"}, timeout=30)
+    response.raise_for_status()
+    root = ET.fromstring(response.content)
+    ns = {"ht": "https://trends.google.com/trending/rss"}
+    people = load_all_people()
+    used_ids = find_already_used_person_ids(access_token, people)
+    candidates = []
+    for item in root.findall(".//item"):
+        trend_title = (item.findtext("title") or "").strip()
+        traffic_text = item.findtext("ht:approx_traffic", default="", namespaces=ns)
+        match = re.search(r"([0-9]+(?:\\.[0-9]+)?)\\s*([KkMm]?)", traffic_text.replace(",", ""))
+        if not match:
+            continue
+        traffic = float(match.group(1)) * (1000 if match.group(2).lower() == "k" else 1000000 if match.group(2).lower() == "m" else 1)
+        if traffic < 10000:
+            continue
+        normalized_title = trend_title.casefold()
+        for person in people.values():
+            if person.get("id") in used_ids or person.get("category") not in ("politician", "athlete", "entertainer", "businessperson", "professional"):
+                continue
+            if not (person.get("chart") and all(person["chart"].get(k) for k in ("year", "month", "day"))):
+                continue
+            aliases = person_name_aliases(person)
+            if any(alias.casefold() in normalized_title for alias in aliases):
+                candidates.append((traffic, person, trend_title, traffic_text))
+    if not candidates:
+        print("오늘 Google Trends 급상승 인물 중 명식 자료와 중복 검증이 완료된 신규 인물을 찾지 못했습니다. 저관심 인물을 임의 발행하지 않고 오늘 발행을 보류합니다.")
+        return None
+    candidates.sort(key=lambda row: row[0], reverse=True)
+    traffic, person, trend_title, traffic_text = candidates[0]
+    print(f"Google Trends 급상승 인물 선정: {person['name']} / 검색량 지표 {traffic_text} / 검색어 {trend_title}")
+    return person
+
 
 def main():
     mode = os.environ.get("POST_MODE", "celebrity").strip().lower()
@@ -963,6 +1001,29 @@ def main():
         repair_existing_manse_tables(access_token)
         return
     batch_mode = os.environ.get("POST_BATCH_MODE", "").lower()
+    if batch_mode == "daily_trending_immediate":
+        person = choose_trending_person(access_token)
+        if not person:
+            return
+        print(f"오늘의 이슈 인물 즉시 발행: {person['name']}")
+        post = generate_celebrity_post(person)
+        labels = build_astrology_labels(person)
+        photo = resolve_person_photo(person)
+        person_for_html = dict(person)
+        if photo:
+            person_for_html.update({
+                "photo_url": photo["url"], "photo_source": photo["source"],
+                "photo_credit": photo.get("credit", ""), "photo_license": photo.get("license", ""),
+            })
+        else:
+            person_for_html.pop("photo_url", None)
+            person_for_html.pop("photo_license", None)
+        html = "<!-- blogger-auto-person-id:" + person["id"] + " -->" + build_html(post["html_body"], None, person_for_html)
+        result = create_blogger_post(access_token, post["title"], html, labels)
+        if result.get("status") != "LIVE" and not result.get("published"):
+            raise RuntimeError(f"즉시 발행 후 LIVE 확인 필드가 없습니다: {result}")
+        print(f"오늘의 이슈 인물 발행 검증: {person['name']} / {result.get('url', result.get('id'))}")
+        return
     if batch_mode in ("six", "until_next_sunday", "weekly", "next_two_after_last", "priority_three"):
         if batch_mode == "priority_three":
             slots = next_three_publish_times_after_last_reserved(access_token)
