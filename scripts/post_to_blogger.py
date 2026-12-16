@@ -950,7 +950,6 @@ def repair_existing_manse_tables(access_token: str) -> None:
     if failed:
         raise RuntimeError("기존 글 만세력 표 수정 실패: " + " | ".join(failed))
 
-\n
 def choose_trending_person(access_token: str) -> dict | None:
     """Google Trends 한국 실시간 급상승 RSS에서 검색량이 확인된 기존 인물만 고른다."""
     feed_url = "https://trends.google.com/trending/rss?geo=KR"
